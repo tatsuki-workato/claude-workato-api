@@ -1,0 +1,696 @@
+openapi: 3.0.3
+info:
+  title: Workato API - MCP Servers
+  description: |
+    Manage Model Context Protocol (MCP) servers in Workato, including their
+    tools, user group assignments, server policies (rate/quota limits,
+    IP allow/deny lists), and authentication tokens.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: mcp-servers
+    description: MCP server management.
+  - name: mcp-tools
+    description: MCP server tool management.
+  - name: mcp-policies
+    description: MCP server policy configuration.
+  - name: mcp-user-groups
+    description: Identity provider user groups for MCP server access.
+paths:
+  /api/mcp/mcp_servers:
+    get:
+      tags: [mcp-servers]
+      summary: List MCP servers
+      operationId: listMcpServers
+      parameters:
+        - in: query
+          name: project_id
+          schema:
+            type: number
+        - in: query
+          name: folder_id
+          schema:
+            type: number
+        - in: query
+          name: authentication_method
+          schema:
+            type: string
+            enum: [token, workato_idp]
+        - in: query
+          name: page
+          schema:
+            type: number
+            default: 1
+        - in: query
+          name: per_page
+          schema:
+            type: number
+            maximum: 50
+      responses:
+        "200":
+          description: Paginated list of MCP servers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+    post:
+      tags: [mcp-servers]
+      summary: Create MCP server
+      operationId: createMcpServer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/McpServerCreateRequest"
+      responses:
+        "200":
+          description: MCP server created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/mcp/mcp_servers/{handle}:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+        description: MCP server handle.
+    get:
+      tags: [mcp-servers]
+      summary: Get MCP server details
+      operationId: getMcpServer
+      responses:
+        "200":
+          description: MCP server details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    put:
+      tags: [mcp-servers]
+      summary: Update MCP server
+      operationId: updateMcpServer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/McpServerUpdateRequest"
+      responses:
+        "200":
+          description: MCP server updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [mcp-servers]
+      summary: Delete MCP server
+      operationId: deleteMcpServer
+      responses:
+        "204":
+          description: MCP server deleted.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/mcp/mcp_servers/{handle}/token_renew:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+        description: MCP server handle.
+    post:
+      tags: [mcp-servers]
+      summary: Renew MCP server authentication token
+      description: Generates a new authentication token and invalidates the previous one.
+      operationId: renewMcpServerToken
+      responses:
+        "200":
+          description: Token renewed. Returns the updated MCP server object with the new `mcp_url`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/mcp/mcp_servers/{handle}/assign_tools:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+        description: MCP server handle.
+    post:
+      tags: [mcp-servers, mcp-tools]
+      summary: Assign tools to MCP server
+      description: Assigns one or more tools to an MCP server. Already-assigned tools aren't duplicated.
+      operationId: assignToolsToMcpServer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tools]
+              properties:
+                tools:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/McpToolAssignment"
+      responses:
+        "200":
+          description: Tools assigned. Returns the updated MCP server.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/mcp/mcp_servers/{handle}/assign_user_groups:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [mcp-servers]
+      summary: Assign user groups to MCP server
+      description: Only applicable when the server's `auth_type` is `workato_idp`.
+      operationId: assignUserGroupsToMcpServer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idp_user_group_ids]
+              properties:
+                idp_user_group_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: User groups assigned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/mcp/mcp_servers/{handle}/remove_user_groups:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [mcp-servers]
+      summary: Remove user groups from MCP server
+      operationId: removeUserGroupsFromMcpServer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idp_user_group_ids]
+              properties:
+                idp_user_group_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: User groups removed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/mcp/mcp_servers/{handle}/update_folder:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    put:
+      tags: [mcp-servers]
+      summary: Move MCP server to a different folder
+      operationId: moveMcpServerFolder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [folder_id]
+              properties:
+                folder_id:
+                  type: number
+      responses:
+        "200":
+          description: MCP server moved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/mcp/mcp_servers/{mcp_server_handle}/server_policies:
+    parameters:
+      - in: path
+        name: mcp_server_handle
+        required: true
+        schema:
+          type: string
+        description: MCP server handle.
+    get:
+      tags: [mcp-policies]
+      summary: Get server policy configuration
+      description: Retrieve the security policy (rate limits, quota limits, CIDR/IP lists).
+      operationId: getMcpServerPolicy
+      responses:
+        "200":
+          description: Server policy configuration.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerPolicy"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    put:
+      tags: [mcp-policies]
+      summary: Update server policy configuration
+      operationId: updateMcpServerPolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mcp_server_policy]
+              properties:
+                mcp_server_policy:
+                  $ref: "#/components/schemas/McpServerPolicyUpdate"
+      responses:
+        "200":
+          description: Policy updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServerPolicy"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/mcp/mcp_servers/{mcp_server_handle}/tools:
+    parameters:
+      - in: path
+        name: mcp_server_handle
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [mcp-tools]
+      summary: List tools for MCP server
+      operationId: listMcpServerTools
+      parameters:
+        - in: query
+          name: vua_required
+          schema:
+            type: boolean
+          description: Filter by whether Verified User Access (VUA) is required.
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: number
+            default: 1
+        - in: query
+          name: per_page
+          schema:
+            type: number
+            default: 100
+            maximum: 100
+      responses:
+        "200":
+          description: Paginated list of tools.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpToolListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/mcp/mcp_servers/{mcp_server_handle}/tools/{id}:
+    parameters:
+      - in: path
+        name: mcp_server_handle
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: number
+        description: Tool ID.
+    put:
+      tags: [mcp-tools]
+      summary: Update tool description
+      operationId: updateMcpTool
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description:
+                  type: string
+      responses:
+        "200":
+          description: Tool description updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpTool"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    delete:
+      tags: [mcp-tools]
+      summary: Delete tool
+      description: |
+        Removes a tool from an MCP server. Only tools backed by recipe functions
+        or genies can be deleted; deleting an API endpoint tool returns 400.
+      operationId: deleteMcpTool
+      responses:
+        "204":
+          description: Tool deleted.
+        "400":
+          description: Tool cannot be deleted (e.g., API endpoint tool).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/mcp/user_groups:
+    get:
+      tags: [mcp-user-groups]
+      summary: List identity provider user groups
+      description: |
+        Paginated list of identity provider user groups available in the workspace.
+        Use the IDs returned here when assigning access to MCP servers with
+        `workato_idp` authentication.
+      operationId: listMcpIdpUserGroups
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: number
+            default: 1
+        - in: query
+          name: per_page
+          schema:
+            type: number
+            default: 100
+            maximum: 100
+      responses:
+        "200":
+          description: Paginated list of identity provider user groups.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpIdpUserGroupListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    McpServer:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        description:
+          type: string
+        folder_id:
+          type: number
+        project_id:
+          type: number
+        authentication_method:
+          type: string
+          enum: [token, workato_idp]
+        auth_type:
+          type: string
+          enum: [token, workato_idp]
+        asset_type:
+          type: string
+        logo_url:
+          type: string
+        tools_count:
+          type: number
+        mcp_url:
+          type: string
+        idp_user_group_ids:
+          type: array
+          items:
+            type: string
+        api_collection:
+          type: object
+          nullable: true
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    McpServerListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/McpServer"
+        count:
+          type: number
+        page:
+          type: number
+        per_page:
+          type: number
+    McpServerResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/McpServer"
+    McpToolAssignment:
+      type: object
+      required: [trigger_application, id]
+      properties:
+        trigger_application:
+          type: string
+          description: Tool type, e.g. workato_api_platform, workato_recipe_function, workato_genie.
+        id:
+          type: string
+          description: |
+            Tool identifier. Numeric for workato_recipe_function and
+            workato_api_platform, string handle for workato_genie.
+    McpServerCreateRequest:
+      type: object
+      required: [name, folder_id]
+      properties:
+        name:
+          type: string
+        folder_id:
+          type: number
+        description:
+          type: string
+        asset_id:
+          type: number
+          description: API collection ID. Omit to create a project asset server.
+        tools:
+          type: array
+          items:
+            $ref: "#/components/schemas/McpToolAssignment"
+    McpServerUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        auth_type:
+          type: string
+          enum: [token, workato_idp]
+        idp_user_group_ids:
+          type: array
+          items:
+            type: string
+        folder_id:
+          type: number
+    McpServerPolicy:
+      type: object
+      properties:
+        id:
+          type: number
+        mcp_server_id:
+          type: number
+        rate_limits:
+          type: object
+          additionalProperties: true
+        quota_limits:
+          type: object
+          additionalProperties: true
+        ip_allow_list:
+          type: array
+          items:
+            type: string
+        ip_deny_list:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    McpServerPolicyUpdate:
+      type: object
+      properties:
+        rate_limits:
+          type: object
+          additionalProperties: true
+        quota_limits:
+          type: object
+          additionalProperties: true
+        ip_allow_list:
+          type: array
+          items:
+            type: string
+        ip_deny_list:
+          type: array
+          items:
+            type: string
+    McpTool:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        description:
+          type: string
+        trigger_application:
+          type: string
+        action_applications:
+          type: array
+          items:
+            type: string
+        flow_id:
+          type: number
+        vua_required:
+          type: boolean
+    McpToolListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/McpTool"
+        count:
+          type: number
+        page:
+          type: number
+        per_page:
+          type: number
+    McpIdpUserGroup:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        users_count:
+          type: number
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    McpIdpUserGroupListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/McpIdpUserGroup"
+        count:
+          type: number
+        page:
+          type: number
+        per_page:
+          type: number

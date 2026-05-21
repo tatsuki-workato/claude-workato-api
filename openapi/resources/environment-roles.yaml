@@ -1,0 +1,262 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Environment Roles
+  version: "1.0.0"
+  description: |
+    Endpoints for managing environment roles in the new permissions model.
+    Only compatible with roles where role_type is environment.
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: environment-roles
+    description: Manage environment roles. Rate limited to 60 requests per minute.
+
+paths:
+  /api/environment_roles:
+    get:
+      tags: [environment-roles]
+      summary: List environment roles
+      description: Retrieves a list of environment roles from a workspace.
+      operationId: list-environment-roles
+      parameters:
+        - in: query
+          name: name
+          schema:
+            type: string
+          description: Filter environment roles by name.
+        - in: query
+          name: "page[number]"
+          schema:
+            type: integer
+            default: 1
+          description: The page number to retrieve.
+        - in: query
+          name: "page[size]"
+          schema:
+            type: integer
+            default: 100
+            maximum: 100
+          description: The number of items per page.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EnvironmentRoleSummary"
+                  total:
+                    type: integer
+                  page:
+                    $ref: "#/components/schemas/PageInfo"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [environment-roles]
+      summary: Create an environment role
+      description: Creates a new environment role.
+      operationId: create-environment-role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [environment_role]
+              properties:
+                environment_role:
+                  $ref: "#/components/schemas/EnvironmentRoleInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/EnvironmentRole"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/environment_roles/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: The ID of the environment role.
+    get:
+      tags: [environment-roles]
+      summary: Get environment role details
+      description: Retrieves an environment role by its ID.
+      operationId: get-environment-role
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/EnvironmentRole"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [environment-roles]
+      summary: Update an environment role
+      description: Updates an existing environment role by its ID.
+      operationId: update-environment-role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [environment_role]
+              properties:
+                environment_role:
+                  $ref: "#/components/schemas/EnvironmentRoleInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/EnvironmentRole"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [environment-roles]
+      summary: Delete an environment role
+      description: Deletes an environment role by its ID. Returns 204 No Content on success.
+      operationId: delete-environment-role
+      responses:
+        "204":
+          description: No Content. The role was deleted successfully.
+        "400":
+          description: Bad Request (for example, when collaborators are still assigned to the role).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    EnvironmentRoleSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        members_count:
+          type: integer
+        type:
+          type: string
+          description: One of system, custom, inheritable, inherited.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    EnvironmentRole:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        config:
+          type: object
+          description: Defines the privileges assigned to the role.
+          additionalProperties: true
+        members_count:
+          type: integer
+        type:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    EnvironmentRoleInput:
+      type: object
+      required: [name, config]
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          description: The name of the environment role.
+        config:
+          type: object
+          description: Defines the privileges assigned to the role.
+          additionalProperties: true
+        inheritable:
+          type: boolean
+          default: false
+          description: Whether child workspaces inherit the role. Only settable in Admin AHQ or Embedded partner workspaces.
+    PageInfo:
+      type: object
+      properties:
+        number:
+          type: integer
+        size:
+          type: integer

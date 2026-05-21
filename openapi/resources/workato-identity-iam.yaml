@@ -1,0 +1,799 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Workato Identity IAM
+  description: |
+    Manage users, user groups, and app links in Workato Identity. App links
+    map Workato Identity users to corresponding accounts in apps such as
+    Slack, Microsoft Teams, and Workato GO (Matrix).
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: iam-users
+    description: Workato Identity user management.
+  - name: iam-user-groups
+    description: Workato Identity user group management.
+  - name: iam-app-links
+    description: Workato Identity app link management.
+paths:
+  /api/iam/users:
+    get:
+      tags: [iam-users]
+      summary: List users
+      description: List all users in your workspace.
+      operationId: listIamUsers
+      parameters:
+        - in: query
+          name: query
+          schema:
+            type: string
+          description: Search query to filter users.
+        - in: query
+          name: emails[]
+          schema:
+            type: array
+            items:
+              type: string
+        - in: query
+          name: user_ids[]
+          schema:
+            type: array
+            items:
+              type: string
+        - in: query
+          name: name
+          schema:
+            type: string
+        - in: query
+          name: user_group_ids[]
+          schema:
+            type: array
+            items:
+              type: string
+        - in: query
+          name: environment_id
+          schema:
+            type: string
+        - in: query
+          name: order_by
+          schema:
+            type: string
+            enum: [name, email, status]
+        - in: query
+          name: order
+          schema:
+            type: string
+            enum: [asc, desc]
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Paginated list of users.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [iam-users]
+      summary: Create users
+      description: Create one or more new users in your workspace.
+      operationId: createIamUsers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreateRequest"
+      responses:
+        "200":
+          description: Users created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/iam/users/{user_id}:
+    parameters:
+      - in: path
+        name: user_id
+        required: true
+        schema:
+          type: string
+        description: User ID.
+    get:
+      tags: [iam-users]
+      summary: Get user by ID
+      operationId: getIamUser
+      responses:
+        "200":
+          description: User details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    put:
+      tags: [iam-users]
+      summary: Update user
+      operationId: updateIamUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdateRequest"
+      responses:
+        "200":
+          description: User updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [iam-users]
+      summary: Delete user
+      description: Permanently removes the user from the workspace. Does not delete from system.
+      operationId: deleteIamUser
+      responses:
+        "200":
+          description: User deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NullDataResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/iam/users/{user_id}/add_to_group:
+    parameters:
+      - in: path
+        name: user_id
+        required: true
+        schema:
+          type: string
+        description: User ID.
+    post:
+      tags: [iam-users]
+      summary: Add user to group
+      operationId: addUserToGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_group_id]
+              properties:
+                user_group_id:
+                  type: string
+                environment_id:
+                  type: string
+                  description: Defaults to the Development environment.
+      responses:
+        "200":
+          description: User added to group.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/iam/users/{user_id}/remove_from_group:
+    parameters:
+      - in: path
+        name: user_id
+        required: true
+        schema:
+          type: string
+        description: User ID.
+    post:
+      tags: [iam-users]
+      summary: Remove user from group
+      operationId: removeUserFromGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_group_id]
+              properties:
+                user_group_id:
+                  type: string
+                environment_id:
+                  type: string
+      responses:
+        "200":
+          description: User removed from group.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/iam/user_groups:
+    get:
+      tags: [iam-user-groups]
+      summary: List user groups
+      description: List all user groups in the current environment.
+      operationId: listUserGroups
+      parameters:
+        - in: query
+          name: query
+          schema:
+            type: string
+        - in: query
+          name: order_by
+          schema:
+            type: string
+            enum: [name]
+        - in: query
+          name: order
+          schema:
+            type: string
+            enum: [asc, desc]
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Paginated list of user groups.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserGroupListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+    post:
+      tags: [iam-user-groups]
+      summary: Create user group
+      operationId: createUserGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_group]
+              properties:
+                user_group:
+                  type: object
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
+      responses:
+        "200":
+          description: User group created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserGroupResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/iam/user_groups/{user_group_id}:
+    parameters:
+      - in: path
+        name: user_group_id
+        required: true
+        schema:
+          type: string
+        description: User group ID.
+    get:
+      tags: [iam-user-groups]
+      summary: Get user group by ID
+      operationId: getUserGroup
+      responses:
+        "200":
+          description: User group details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserGroupResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    put:
+      tags: [iam-user-groups]
+      summary: Update user group
+      operationId: updateUserGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_group]
+              properties:
+                user_group:
+                  type: object
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
+      responses:
+        "200":
+          description: User group updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserGroupResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    delete:
+      tags: [iam-user-groups]
+      summary: Delete user group
+      description: Permanently removes the user group. Users assigned to the group are not deleted.
+      operationId: deleteUserGroup
+      responses:
+        "200":
+          description: User group deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NullDataResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/iam/user_groups/{user_group_id}/add_users:
+    parameters:
+      - in: path
+        name: user_group_id
+        required: true
+        schema:
+          type: string
+        description: User group ID.
+    post:
+      tags: [iam-user-groups]
+      summary: Add users to group
+      description: Add multiple users to a user group in a single operation.
+      operationId: addUsersToGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_ids]
+              properties:
+                user_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Users added.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NullDataResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/iam/user_groups/{user_group_id}/remove_users:
+    parameters:
+      - in: path
+        name: user_group_id
+        required: true
+        schema:
+          type: string
+        description: User group ID.
+    delete:
+      tags: [iam-user-groups]
+      summary: Remove users from group
+      description: Remove multiple users from a user group in a single operation.
+      operationId: removeUsersFromGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_ids]
+              properties:
+                user_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Users removed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NullDataResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/iam/user_groups/{user_group_id}/members:
+    parameters:
+      - in: path
+        name: user_group_id
+        required: true
+        schema:
+          type: string
+        description: User group ID.
+    get:
+      tags: [iam-user-groups]
+      summary: List group members
+      operationId: listUserGroupMembers
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Paginated list of group members.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/iam/app_links:
+    get:
+      tags: [iam-app-links]
+      summary: List app links
+      operationId: listAppLinks
+      parameters:
+        - in: query
+          name: app_type
+          schema:
+            type: string
+            enum: [slack, teams, matrix]
+        - in: query
+          name: app_user_id
+          schema:
+            type: string
+        - in: query
+          name: app_user_ids[]
+          schema:
+            type: array
+            items:
+              type: string
+        - in: query
+          name: user_id
+          schema:
+            type: string
+        - in: query
+          name: user_ids[]
+          schema:
+            type: array
+            items:
+              type: string
+        - in: query
+          name: state
+          schema:
+            type: string
+            enum: [initial, linked]
+        - in: query
+          name: order_by
+          schema:
+            type: string
+            enum: [app_type, state, linked_at, created_at]
+        - in: query
+          name: order
+          schema:
+            type: string
+            enum: [asc, desc]
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Paginated list of app links.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppLinkListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+    post:
+      tags: [iam-app-links]
+      summary: Create app link
+      operationId: createAppLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [app_type, app_user_id]
+              properties:
+                app_type:
+                  type: string
+                  enum: [slack, teams, matrix]
+                app_user_id:
+                  type: string
+                  description: |
+                    User ID in the external app. Format varies by app type
+                    (Slack, Teams, Matrix).
+                user_id:
+                  type: string
+                  description: Workato user ID. The link is created in `initial` state if omitted.
+      responses:
+        "200":
+          description: App link created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AppLink"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [iam-app-links]
+      summary: Delete app links
+      description: Delete multiple app links in a single operation.
+      operationId: deleteAppLinks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: App links deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NullDataResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+  /api/iam/app_links/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: App link ID.
+    delete:
+      tags: [iam-app-links]
+      summary: Delete app link
+      operationId: deleteAppLink
+      responses:
+        "200":
+          description: App link deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NullDataResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    PageInfo:
+      type: object
+      properties:
+        number:
+          type: integer
+        size:
+          type: integer
+    NullDataResponse:
+      type: object
+      properties:
+        data:
+          nullable: true
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        last_signed_in_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        environment_ids:
+          type: array
+          items:
+            type: string
+        user_groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserGroupRef"
+    UserGroupRef:
+      type: object
+      properties:
+        id:
+          type: string
+        environment_id:
+          type: string
+        name:
+          type: string
+    UserResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/User"
+    UserListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total:
+          type: integer
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    UserCreateRequest:
+      type: object
+      required: [users]
+      properties:
+        users:
+          type: array
+          items:
+            type: object
+            properties:
+              email:
+                type: string
+              name:
+                type: string
+              user_group_ids:
+                type: array
+                items:
+                  type: string
+              environment_types:
+                type: array
+                items:
+                  type: string
+                  enum: [dev, test, prod]
+    UserUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        user_group_ids:
+          type: array
+          items:
+            type: string
+        environment_types:
+          type: array
+          items:
+            type: string
+            enum: [dev, test, prod]
+        environment_user_groups:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              environment_id:
+                type: string
+    UserGroup:
+      type: object
+      properties:
+        id:
+          type: string
+        environment_id:
+          type: string
+        name:
+          type: string
+        users_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    UserGroupResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/UserGroup"
+    UserGroupListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserGroup"
+        total:
+          type: integer
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    AppLink:
+      type: object
+      properties:
+        id:
+          type: string
+        app_type:
+          type: string
+          enum: [slack, teams, matrix]
+        app_user_id:
+          type: string
+        user_id:
+          type: string
+        state:
+          type: string
+          enum: [initial, linked]
+        linked_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        auth_link:
+          type: string
+          nullable: true
+    AppLinkListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppLink"
+        total:
+          type: integer
+        page:
+          $ref: "#/components/schemas/PageInfo"

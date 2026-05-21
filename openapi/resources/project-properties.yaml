@@ -1,0 +1,127 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Project properties
+  version: "1.0.0"
+  description: |
+    Manage project-level properties programmatically. Project properties are
+    key/value pairs scoped to a specific project within a workspace.
+
+    The List and Upsert endpoints share the path `/api/properties` with the
+    Environment properties API; the `project_id` query parameter scopes the
+    request to a specific project. When `project_id` is omitted, the call
+    operates on environment (workspace-level) properties instead.
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: project-properties
+    description: Project-scoped property management.
+
+paths:
+  /api/properties:
+    get:
+      tags: [project-properties]
+      summary: List project properties
+      description: |
+        Returns project-level properties matching a prefix for the project
+        identified by `project_id`. Both `prefix` and `project_id` are required
+        to scope the result to a specific project.
+      operationId: list_project_properties
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: prefix
+          required: true
+          schema:
+            type: string
+          description: Return properties whose names begin with this prefix.
+        - in: query
+          name: project_id
+          required: true
+          schema:
+            type: string
+          description: Identifier of the project whose properties to return. Omit to query environment properties.
+      responses:
+        "200":
+          description: Map of property names to values.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyMap"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [project-properties]
+      summary: Upsert project properties
+      description: |
+        Upserts one or more project-level properties for the project identified
+        by `project_id`. Properties are matched by name. Each project supports
+        up to 1,000 properties; names are limited to 100 characters and values
+        to 1,024 characters.
+      operationId: upsert_project_properties
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: project_id
+          required: true
+          schema:
+            type: string
+          description: Identifier of the project to upsert properties into. Omit to upsert environment properties.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertPropertiesRequest"
+      responses:
+        "200":
+          description: Upsert succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Token
+  schemas:
+    PropertyMap:
+      type: object
+      description: Map of property name to string value.
+      additionalProperties:
+        type: string
+    UpsertPropertiesRequest:
+      type: object
+      required: [properties]
+      properties:
+        properties:
+          $ref: "#/components/schemas/PropertyMap"
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean

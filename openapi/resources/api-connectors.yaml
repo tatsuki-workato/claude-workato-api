@@ -1,0 +1,158 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Connectors
+  description: |
+    Endpoints to obtain information about standard Workato connectors. Useful
+    for generating a marketplace of apps.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: connectors
+    description: Standard and platform connector metadata.
+paths:
+  /api/integrations:
+    get:
+      tags: [connectors]
+      summary: List connector metadata
+      description: |
+        Returns a list of connectors and associated metadata for the connector
+        identifiers specified in the request. Connectors are identified by their
+        application code (for example `google_drive`, `service_now`).
+      operationId: list-connector-metadata
+      requestBody:
+        required: true
+        description: |
+          The endpoint is documented as GET, but accepts a JSON body containing
+          the `applications` field (comma-separated connector identifiers).
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [applications]
+              properties:
+                applications:
+                  type: string
+                  description: Comma-separated connector identifiers (e.g. `google_drive,service_now`).
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectorMetadataResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/integrations/all:
+    get:
+      tags: [connectors]
+      summary: List all platform connectors
+      description: |
+        Returns a paginated list of all connectors and associated metadata in a
+        non-embedded workspace. Includes both standard and platform connectors.
+      operationId: list-all-platform-connectors
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+          description: Page number. Defaults to 1.
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            maximum: 100
+          description: Records per page. Defaults to 1, max 100.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformConnectorsResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    ConnectorMetadata:
+      type: object
+      description: Metadata for a single connector.
+      properties:
+        title:
+          type: string
+        oauth:
+          type: boolean
+          description: Whether the connector supports OAuth.
+        categories:
+          type: array
+          items:
+            type: string
+        deprecated:
+          type: boolean
+        actions:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ConnectorOperation"
+          description: Map of action identifiers to their metadata.
+        triggers:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ConnectorOperation"
+          description: Map of trigger identifiers to their metadata.
+      additionalProperties: true
+
+    ConnectorOperation:
+      type: object
+      description: Metadata for a connector action or trigger.
+      properties:
+        title:
+          type: string
+        deprecated:
+          type: boolean
+        batch:
+          type: boolean
+        bulk:
+          type: boolean
+        secondary:
+          type: boolean
+      additionalProperties: true
+
+    ConnectorMetadataResponse:
+      type: object
+      description: Map of requested connector identifiers to their metadata.
+      additionalProperties:
+        $ref: "#/components/schemas/ConnectorMetadata"
+
+    PlatformConnectorsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConnectorMetadata"
+        count:
+          type: integer
+          description: Total number of connectors available.
+        page:
+          type: integer
+        per_page:
+          type: integer
+      additionalProperties: true

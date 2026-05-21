@@ -1,0 +1,300 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Project Grants
+  version: "1.0.0"
+  description: |
+    Endpoints for managing project grants that assign project roles to
+    collaborators or collaborator groups.
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: project-grants
+    description: Manage project grants. Rate limited to 60 requests per minute.
+
+paths:
+  /api/project_grants/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: The ID of the project grant.
+    get:
+      tags: [project-grants]
+      summary: Get a project grant
+      description: Retrieves a project grant by its ID.
+      operationId: get-project-grant
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ProjectGrant"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [project-grants]
+      summary: Update a project grant
+      description: Updates an existing project grant by its ID.
+      operationId: update-project-grant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_grant]
+              properties:
+                project_grant:
+                  type: object
+                  required: [project_role_id]
+                  properties:
+                    project_role_id:
+                      type: string
+                      description: The ID of the project role to assign.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ProjectGrant"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [project-grants]
+      summary: Delete a project grant
+      description: Deletes a project grant by its ID. Returns 204 No Content on success.
+      operationId: delete-project-grant
+      responses:
+        "204":
+          description: No Content. The grant was deleted successfully.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/projects/{id}/project_grants:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: The ID of the project.
+    get:
+      tags: [project-grants]
+      summary: List project grants
+      description: Retrieves a list of grants for a project by its ID.
+      operationId: list-project-grants
+      parameters:
+        - in: query
+          name: "page[number]"
+          schema:
+            type: integer
+            default: 1
+          description: The page number to retrieve.
+        - in: query
+          name: "page[size]"
+          schema:
+            type: integer
+            default: 100
+            maximum: 100
+          description: The number of items per page.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProjectGrantListItem"
+                  total:
+                    type: integer
+                  page:
+                    $ref: "#/components/schemas/PageInfo"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [project-grants]
+      summary: Add or update project grants
+      description: Adds or updates project grants for a project by its ID. Maximum 100 grants per request.
+      operationId: add-or-update-project-grants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_grants]
+              properties:
+                project_grants:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [assignment_type, assignment_id, project_role_id]
+                    properties:
+                      assignment_type:
+                        type: string
+                        enum: [User, UserGroup]
+                        description: Specifies whether to assign the role to a workspace (User) or collaborator group (UserGroup).
+                      assignment_id:
+                        type: string
+                        description: The ID of the target workspace or collaborator group.
+                      project_role_id:
+                        type: string
+                        description: The ID of the role to assign.
+      responses:
+        "200":
+          description: 'Success. Returns `{ "data": null }` when the operation succeeds.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    nullable: true
+        "400":
+          description: Bad Request (for example, when the request exceeds 100 grants).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    ProjectGrant:
+      type: object
+      properties:
+        id:
+          type: string
+        project:
+          $ref: "#/components/schemas/ProjectRef"
+        project_role:
+          $ref: "#/components/schemas/ProjectRoleRef"
+        user_group:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/UserGroupRef"
+        user:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/UserRef"
+    ProjectGrantListItem:
+      type: object
+      properties:
+        id:
+          type: string
+        project_role:
+          $ref: "#/components/schemas/ProjectRoleRef"
+        user:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/UserRef"
+        user_group:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/UserGroupRef"
+    ProjectRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        environment:
+          type: object
+          properties:
+            id:
+              type: integer
+            type:
+              type: string
+              description: Environment type, for example dev, test, or prod.
+    ProjectRoleRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    UserRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+    UserGroupRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        system:
+          type: boolean
+    PageInfo:
+      type: object
+      properties:
+        number:
+          type: integer
+        size:
+          type: integer

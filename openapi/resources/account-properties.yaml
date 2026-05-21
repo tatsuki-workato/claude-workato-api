@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Environment properties
+  version: "1.0.0"
+  description: |
+    Manage environment-level (account) properties programmatically. Environment
+    properties are key/value pairs scoped to a workspace environment.
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: environment-properties
+    description: Workspace-level (environment) property management.
+
+paths:
+  /api/properties:
+    get:
+      tags: [environment-properties]
+      summary: List environment properties by prefix
+      description: |
+        Returns environment properties whose names begin with the given prefix.
+        For example, prefix `salesforce_sync.` returns every property whose name
+        starts with `salesforce_sync.`.
+      operationId: list_environment_properties
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: prefix
+          required: true
+          schema:
+            type: string
+          description: Return properties whose names begin with this prefix (e.g. `salesforce_sync.`).
+      responses:
+        "200":
+          description: Map of property names to values.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyMap"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [environment-properties]
+      summary: Upsert environment properties
+      description: |
+        Upserts one or more environment properties. Existing properties are
+        matched by name. A workspace can hold at most 1,000 environment
+        properties; names are limited to 100 characters and values to 1,024
+        characters.
+      operationId: upsert_environment_properties
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertPropertiesRequest"
+      responses:
+        "200":
+          description: Upsert succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Token
+  schemas:
+    PropertyMap:
+      type: object
+      description: Map of property name to string value.
+      additionalProperties:
+        type: string
+    UpsertPropertiesRequest:
+      type: object
+      required: [properties]
+      properties:
+        properties:
+          $ref: "#/components/schemas/PropertyMap"
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean

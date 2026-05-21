@@ -1,0 +1,408 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Jobs
+  version: "1.0.0"
+  description: |
+    Endpoints for listing, inspecting, resuming, and repeating recipe jobs.
+
+servers:
+  - url: https://www.workato.com
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: jobs
+    description: Recipe job listing, retrieval, resume, and repeat operations.
+
+paths:
+  /api/recipes/{recipe_id}/jobs:
+    get:
+      tags: [jobs]
+      summary: List jobs from a recipe
+      description: Returns aggregated job information and detailed job records for a specified recipe. Runtime data is not available via this API.
+      operationId: listRecipeJobs
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+        - in: query
+          name: offset_job_id
+          required: false
+          schema:
+            type: string
+          description: Offset job ID for pagination.
+        - in: query
+          name: prev
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: When false, returns jobs completed prior to offset_job_id. When true, returns jobs newer than offset_job_id.
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum: [succeeded, failed, pending]
+          description: Filter by job status.
+        - in: query
+          name: rerun_only
+          required: false
+          schema:
+            type: boolean
+          description: If true, returns rerun jobs only.
+        - in: query
+          name: offset_run_id
+          required: false
+          deprecated: true
+          schema:
+            type: integer
+          description: Offset run ID. Deprecated.
+        - in: query
+          name: failed
+          required: false
+          deprecated: true
+          schema:
+            type: boolean
+          description: If true, returns failed jobs only. Deprecated.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobsListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{recipe_id}/jobs/{job_handle}:
+    get:
+      tags: [jobs]
+      summary: Get a job
+      description: Returns a single job's metadata by its job ID (handle).
+      operationId: getRecipeJob
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+        - in: path
+          name: job_handle
+          required: true
+          schema:
+            type: string
+          description: The job's unique identifier.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobDetail"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/job/resume:
+    post:
+      tags: [jobs]
+      summary: Resume a job
+      description: Resumes a particular job based on the resume_token. Used by SDK Wait for resume actions. Returns 204 with no response body.
+      operationId: resumeJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobResumeRequest"
+      responses:
+        "204":
+          description: Job resumed successfully. No content.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{recipe_id}/repeat_jobs:
+    post:
+      tags: [jobs]
+      summary: Repeat jobs
+      description: Repeats jobs by their master job IDs. Repeats run against the latest recipe version. Maximum 25 jobs per request and 1 request per second.
+      operationId: repeatRecipeJobs
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: string
+          description: The ID of the recipe to repeat jobs in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RepeatJobsRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    JobErrorParts:
+      type: object
+      properties:
+        adapter:
+          type: string
+        error_type:
+          type: string
+        message:
+          type: string
+        error_id:
+          type: string
+        error_at:
+          type: string
+          format: date-time
+        input:
+          type: string
+        inner_message:
+          type: string
+          nullable: true
+      additionalProperties: true
+
+    JobListItem:
+      type: object
+      properties:
+        id:
+          type: string
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+        title:
+          type: string
+        is_poll_error:
+          type: boolean
+        error:
+          type: string
+          nullable: true
+        error_parts:
+          $ref: "#/components/schemas/JobErrorParts"
+        is_error:
+          type: boolean
+        status:
+          type: string
+          enum: [succeeded, failed, pending]
+        calling_recipe_id:
+          type: integer
+          nullable: true
+        calling_job_id:
+          type: string
+          nullable: true
+        recipe_id:
+          type: integer
+        root_recipe_id:
+          type: integer
+          nullable: true
+        root_job_id:
+          type: string
+          nullable: true
+        master_job_id:
+          type: string
+          nullable: true
+        job_correlation_id:
+          type: string
+          nullable: true
+      additionalProperties: true
+
+    JobsListResponse:
+      type: object
+      properties:
+        job_succeeded_count:
+          type: integer
+        job_failed_count:
+          type: integer
+        job_count:
+          type: integer
+        job_scope_count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobListItem"
+      additionalProperties: true
+
+    JobLineStatDetail:
+      type: object
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+        average:
+          type: number
+        total:
+          type: number
+        min:
+          type: number
+        max:
+          type: number
+      additionalProperties: true
+
+    JobLineStat:
+      type: object
+      properties:
+        total:
+          type: number
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobLineStatDetail"
+      additionalProperties: true
+
+    JobLine:
+      type: object
+      properties:
+        recipe_line_number:
+          type: integer
+        adapter_name:
+          type: string
+        adapter_operation:
+          type: string
+        input:
+          type: object
+          additionalProperties: true
+        output:
+          type: object
+          additionalProperties: true
+        mask_data:
+          type: boolean
+        line_stat:
+          $ref: "#/components/schemas/JobLineStat"
+      additionalProperties: true
+
+    JobDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        handle:
+          type: string
+        recipe_id:
+          type: integer
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+        title:
+          type: string
+        is_poll_error:
+          type: boolean
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobLine"
+        error:
+          type: string
+          nullable: true
+        is_error:
+          type: boolean
+        is_repeat:
+          type: boolean
+        is_test:
+          type: boolean
+        is_test_case_job:
+          type: boolean
+        master_job_id:
+          type: string
+          nullable: true
+        master_job_handle:
+          type: string
+          nullable: true
+        status:
+          type: string
+        calling_recipe_id:
+          type: integer
+          nullable: true
+        calling_job_id:
+          type: string
+          nullable: true
+        calling_job_handle:
+          type: string
+          nullable: true
+        root_recipe_id:
+          type: integer
+          nullable: true
+        root_job_id:
+          type: string
+          nullable: true
+        job_correlation_id:
+          type: string
+          nullable: true
+      additionalProperties: true
+
+    JobResumeRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: The resume_token that matches the job to resume.
+        data:
+          type: object
+          description: Optional contextual data passed back to the job, accessible by the action in the before_resume lambda. Payload limit is 50MB.
+          additionalProperties: true
+
+    RepeatJobsRequest:
+      type: object
+      required: [job_ids]
+      properties:
+        job_ids:
+          type: array
+          description: Master job IDs to repeat. Max 25 per request.
+          items:
+            type: string
+          maxItems: 25

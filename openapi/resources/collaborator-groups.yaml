@@ -1,0 +1,470 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Collaborator groups
+  description: |
+    Endpoints to manage collaborator groups, their members, and to list their project grants.
+    Rate limited to 60 requests per minute across all Collaborator groups endpoints.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: collaborator-groups
+    description: Manage collaborator groups and group memberships.
+paths:
+  /api/user_groups:
+    get:
+      tags: [collaborator-groups]
+      summary: List collaborator groups
+      description: Retrieves a list of collaborator groups from a workspace, optionally filtered by name.
+      operationId: listCollaboratorGroups
+      parameters:
+        - in: query
+          name: name
+          schema:
+            type: string
+          description: Filter collaborator groups by their name.
+        - in: query
+          name: "page[number]"
+          schema:
+            type: integer
+            default: 1
+          description: The page number to retrieve.
+        - in: query
+          name: "page[size]"
+          schema:
+            type: integer
+            default: 100
+            maximum: 100
+          description: The number of items per page. Default and maximum is 100.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollaboratorGroupListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [collaborator-groups]
+      summary: Create a collaborator group
+      description: Creates a new collaborator group.
+      operationId: createCollaboratorGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCollaboratorGroupRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollaboratorGroupResponse"
+        "400":
+          description: Bad request (e.g., invalid or missing fields).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/user_groups/{id}:
+    get:
+      tags: [collaborator-groups]
+      summary: Get collaborator group details
+      description: Retrieves a collaborator group by its ID.
+      operationId: getCollaboratorGroup
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorGroupId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollaboratorGroupResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [collaborator-groups]
+      summary: Update a collaborator group
+      description: Updates a collaborator group's name and description by its ID.
+      operationId: updateCollaboratorGroup
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorGroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCollaboratorGroupRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollaboratorGroupResponse"
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [collaborator-groups]
+      summary: Delete a collaborator group
+      description: Deletes a collaborator group by its ID. The system "All collaborators" group cannot be deleted.
+      operationId: deleteCollaboratorGroup
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorGroupId"
+      responses:
+        "204":
+          description: No content. The collaborator group was deleted.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/user_groups/{id}/members:
+    get:
+      tags: [collaborator-groups]
+      summary: List collaborator group members
+      description: Retrieves members of a collaborator group, optionally filtered by name or email.
+      operationId: listCollaboratorGroupMembers
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorGroupId"
+        - in: query
+          name: text
+          schema:
+            type: string
+          description: Filter members by their name or email.
+        - in: query
+          name: "page[number]"
+          schema:
+            type: integer
+            default: 1
+          description: The page number to retrieve.
+        - in: query
+          name: "page[size]"
+          schema:
+            type: integer
+            default: 100
+            maximum: 100
+          description: The number of items per page.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollaboratorGroupMembersResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [collaborator-groups]
+      summary: Add members to a collaborator group
+      description: Adds collaborators to an existing collaborator group by their user IDs.
+      operationId: addCollaboratorGroupMembers
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorGroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddGroupMembersRequest"
+      responses:
+        "200":
+          description: 'Success. Returns {"data": null}.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    nullable: true
+                additionalProperties: true
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [collaborator-groups]
+      summary: Remove members from a collaborator group
+      description: |
+        Removes collaborators from a collaborator group by their user IDs and/or member invitation IDs.
+        At least one of user_ids or member_invitation_ids must be provided.
+      operationId: removeCollaboratorGroupMembers
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorGroupId"
+        - in: query
+          name: "user_ids[]"
+          schema:
+            type: array
+            items:
+              type: integer
+          description: User IDs of members to remove from the group.
+        - in: query
+          name: "member_invitation_ids[]"
+          schema:
+            type: array
+            items:
+              type: integer
+          description: Member invitation IDs to remove from the group.
+      responses:
+        "204":
+          description: No content. The members were removed.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/user_groups/{id}/project_grants:
+    get:
+      tags: [collaborator-groups]
+      summary: List a collaborator group's project grants
+      description: Retrieves the project roles assigned to a collaborator group across environments.
+      operationId: listCollaboratorGroupProjectGrants
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorGroupId"
+        - in: query
+          name: "page[number]"
+          schema:
+            type: integer
+            default: 1
+          description: The page number to retrieve.
+        - in: query
+          name: "page[size]"
+          schema:
+            type: integer
+            default: 100
+            maximum: 100
+          description: The number of items per page.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectGrantsResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+components:
+  parameters:
+    CollaboratorGroupId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+      description: The ID of the collaborator group.
+  schemas:
+    CollaboratorGroup:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        members_count:
+          type: integer
+        system:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+    PageMeta:
+      type: object
+      properties:
+        number:
+          type: integer
+        size:
+          type: integer
+    CollaboratorGroupListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollaboratorGroup"
+        total:
+          type: integer
+        page:
+          $ref: "#/components/schemas/PageMeta"
+    CollaboratorGroupResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CollaboratorGroup"
+    CreateCollaboratorGroupRequest:
+      type: object
+      required: [user_group]
+      properties:
+        user_group:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              maxLength: 200
+              description: The collaborator group name.
+            description:
+              type: string
+              maxLength: 300
+              description: The collaborator group description.
+    UpdateCollaboratorGroupRequest:
+      type: object
+      required: [user_group]
+      properties:
+        user_group:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              maxLength: 200
+            description:
+              type: string
+              maxLength: 300
+    CollaboratorGroupMember:
+      type: object
+      properties:
+        user_id:
+          type: integer
+          nullable: true
+        member_invitation_id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        email:
+          type: string
+        type:
+          type: string
+          description: Either "User" or "MemberInvitation".
+        avatar_url:
+          type: string
+          nullable: true
+      additionalProperties: true
+    CollaboratorGroupMembersResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollaboratorGroupMember"
+        total:
+          type: integer
+        page:
+          $ref: "#/components/schemas/PageMeta"
+    AddGroupMembersRequest:
+      type: object
+      required: [user_ids]
+      properties:
+        user_ids:
+          type: array
+          items:
+            type: integer
+          description: User IDs of members to add to the group.
+    ProjectGrant:
+      type: object
+      properties:
+        id:
+          type: string
+        project:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            environment:
+              type: object
+              properties:
+                id:
+                  type: integer
+                type:
+                  type: string
+              additionalProperties: true
+          additionalProperties: true
+        project_role:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+          additionalProperties: true
+      additionalProperties: true
+    ProjectGrantsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectGrant"
+        total:
+          type: integer
+        page:
+          $ref: "#/components/schemas/PageMeta"

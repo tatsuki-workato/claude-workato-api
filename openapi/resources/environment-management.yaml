@@ -1,0 +1,408 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Environment management
+  description: |
+    Manage environment-scoped resources: clear the secrets management cache,
+    retrieve activity audit logs, and manage tags.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: environment-management
+    description: Environment-level operations (secrets, audit logs, tags).
+paths:
+  /api/secrets_management/clear_cache:
+    post:
+      tags: [environment-management]
+      summary: Clear secrets management cache
+      description: |
+        Clears the secrets management cache so that the next recipe execution
+        retrieves the latest credentials from the configured external secrets
+        manager. No request body is required.
+      operationId: clearSecretsManagementCache
+      responses:
+        "200":
+          description: Cache cleared.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/activity_logs:
+    get:
+      tags: [environment-management]
+      summary: Get activity audit log
+      description: |
+        Retrieve detailed activity audit log entries for the environment
+        associated with the API client. Supports filtering by time range,
+        user IDs, and resource/event types.
+      operationId: getActivityLogs
+      parameters:
+        - in: query
+          name: page[after]
+          schema:
+            type: integer
+          description: Starting point (cursor) for the next page of results.
+        - in: query
+          name: page[size]
+          schema:
+            type: integer
+            maximum: 100
+            default: 100
+          description: Page size. Maximum 100.
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date-time
+          description: Start of the time range in ISO 8601 format.
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date-time
+          description: End of the time range in ISO 8601 format.
+        - in: query
+          name: users_ids[]
+          schema:
+            type: array
+            items:
+              type: integer
+          description: Filter by user IDs.
+        - in: query
+          name: include_resource_types[]
+          schema:
+            type: array
+            items:
+              type: string
+          description: Include only activities for these resource types.
+        - in: query
+          name: exclude_resource_types[]
+          schema:
+            type: array
+            items:
+              type: string
+          description: Exclude activities for these resource types.
+        - in: query
+          name: include_event_types[]
+          schema:
+            type: array
+            items:
+              type: string
+          description: Include only activities of these event types.
+        - in: query
+          name: exclude_event_types[]
+          schema:
+            type: array
+            items:
+              type: string
+          description: Exclude activities of these event types.
+      responses:
+        "200":
+          description: Activity log entries.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityLogResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/tags:
+    get:
+      tags: [environment-management]
+      summary: List tags
+      description: Retrieve a list of tags in your workspace.
+      operationId: listTags
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+        - in: query
+          name: q[title_or_description_cont]
+          schema:
+            type: string
+          description: Filter tags by partial match on title or description.
+        - in: query
+          name: q[handle_in][]
+          schema:
+            type: array
+            items:
+              type: string
+          description: Filter by tag handles.
+        - in: query
+          name: q[author_id_eq]
+          schema:
+            type: integer
+          description: Filter by author user ID.
+        - in: query
+          name: q[recipe_id_eq]
+          schema:
+            type: integer
+          description: Filter by associated recipe ID.
+        - in: query
+          name: q[connection_id_eq]
+          schema:
+            type: integer
+          description: Filter by associated connection ID.
+        - in: query
+          name: q[only_assigned]
+          schema:
+            type: boolean
+          description: When true, return only tags currently assigned to an asset.
+        - in: query
+          name: sort_by
+          schema:
+            type: string
+            enum: [title, assignment_count, updated_at, last_assigned_at]
+        - in: query
+          name: sort_direction
+          schema:
+            type: string
+            enum: [asc, desc]
+        - in: query
+          name: includes[]
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [assignment_count, author]
+          description: Additional fields to include.
+      responses:
+        "200":
+          description: List of tags.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      tags:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Tag"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [environment-management]
+      summary: Create a tag
+      operationId: createTag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagCreateRequest"
+      responses:
+        "200":
+          description: Tag created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Tag"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/tags/{handle}:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+        description: The handle of the tag.
+    put:
+      tags: [environment-management]
+      summary: Update a tag
+      operationId: updateTag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagUpdateRequest"
+      responses:
+        "200":
+          description: Tag updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Tag"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [environment-management]
+      summary: Delete a tag
+      description: Deletes an existing tag. Returns 200 OK with no body on success.
+      operationId: deleteTag
+      responses:
+        "200":
+          description: Tag deleted (no content body).
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+    Tag:
+      type: object
+      properties:
+        handle:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        color:
+          type: string
+          enum: [blue, violet, green, red, orange, gold, indigo, brown, teal, plum, slate, neutral]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        author:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            avatar_url:
+              type: string
+        assignment_count:
+          type: integer
+    TagCreateRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          maxLength: 30
+        description:
+          type: string
+          maxLength: 150
+        color:
+          type: string
+          enum: [blue, violet, green, red, orange, gold, indigo, brown, teal, plum, slate, neutral]
+    TagUpdateRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          maxLength: 30
+        description:
+          type: string
+          maxLength: 150
+        color:
+          type: string
+          enum: [blue, violet, green, red, orange, gold, indigo, brown, teal, plum, slate, neutral]
+    ActivityLogResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityLogEntry"
+        total:
+          type: integer
+      additionalProperties: true
+    ActivityLogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        type:
+          type: string
+          description: Event type (see activity-reference.yaml for full enumeration).
+        workspace:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            email:
+              type: string
+            environment:
+              type: string
+          additionalProperties: true
+        user:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            email:
+              type: string
+          additionalProperties: true
+        details:
+          type: object
+          properties:
+            request:
+              type: object
+              properties:
+                ip:
+                  type: string
+                user_agent:
+                  type: string
+              additionalProperties: true
+            activity:
+              type: string
+          additionalProperties: true
+        resource:
+          type: object
+          properties:
+            id:
+              oneOf:
+                - type: integer
+                - type: string
+            name:
+              type: string
+            type:
+              type: string
+            email:
+              type: string
+            email_confirmed_at:
+              type: string
+              format: date-time
+          additionalProperties: true
+      additionalProperties: true

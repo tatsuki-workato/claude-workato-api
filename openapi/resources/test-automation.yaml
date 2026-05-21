@@ -1,0 +1,261 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Test Automation
+  version: "1.0.0"
+  description: |
+    Endpoints for running and inspecting recipe test case runs.
+
+servers:
+  - url: https://www.workato.com
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: test-automation
+    description: Run and query recipe test cases.
+
+paths:
+  /api/test_cases/run_requests:
+    post:
+      tags: [test-automation]
+      summary: Run test cases
+      description: |
+        Run test cases. Test cases can be selected by manifest, project, folder, recipe, or specific test case IDs.
+        This endpoint is asynchronous; use the returned run request id with the Get run request endpoint to poll status.
+      operationId: runTestCases
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunTestCasesRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestCaseRunRequestResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/test_cases/run_requests/{id}:
+    get:
+      tags: [test-automation]
+      summary: Get a test case run request
+      description: Returns the current state of a test case run request. Completed requests also include test coverage data.
+      operationId: getTestCaseRunRequest
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: The run request's ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestCaseRunRequestResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{recipe_id}/test_cases:
+    get:
+      tags: [test-automation]
+      summary: Get test cases for a recipe
+      description: Returns a collection of test cases belonging to the specified recipe.
+      operationId: listRecipeTestCases
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: integer
+          description: The ID of the recipe whose test cases to retrieve.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestCasesListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    RunTestCasesRequest:
+      type: object
+      description: At least one selector (manifest_id, project_id, folder_id, recipe_id, or test_case_ids) should be provided.
+      properties:
+        manifest_id:
+          type: integer
+          description: Run test cases for all recipes in the specified export manifest.
+        project_id:
+          type: integer
+          description: Run test cases for all recipes in the specified project.
+        folder_id:
+          type: integer
+          description: Run test cases for all recipes in the specified folder.
+        recipe_id:
+          type: integer
+          description: Run all test cases for the specified recipe.
+        test_case_ids:
+          type: array
+          description: Run specific test cases by ID.
+          items:
+            type: string
+
+    TestCaseRunUser:
+      type: object
+      properties:
+        id:
+          type: integer
+      additionalProperties: true
+
+    TestCaseRunResultEntry:
+      type: object
+      properties:
+        recipe:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          additionalProperties: true
+        test_case:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+          additionalProperties: true
+        job:
+          type: object
+          properties:
+            id:
+              type: string
+          additionalProperties: true
+        status:
+          type: string
+          enum: [pending, running, succeeded, failed]
+      additionalProperties: true
+
+    TestCaseRunCoverageRecipe:
+      type: object
+      properties:
+        id:
+          type: integer
+        version_no:
+          type: integer
+        coverage:
+          type: object
+          properties:
+            value:
+              type: number
+            not_visited_actions:
+              type: array
+              items:
+                type: object
+                properties:
+                  step_number:
+                    type: integer
+                additionalProperties: true
+          additionalProperties: true
+      additionalProperties: true
+
+    TestCaseRunCoverage:
+      type: object
+      properties:
+        value:
+          type: number
+        total_actions_count:
+          type: integer
+        total_visited_actions_count:
+          type: integer
+        recipes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TestCaseRunCoverageRecipe"
+      additionalProperties: true
+
+    TestCaseRunRequestData:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        user:
+          $ref: "#/components/schemas/TestCaseRunUser"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        coverage:
+          $ref: "#/components/schemas/TestCaseRunCoverage"
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/TestCaseRunResultEntry"
+      additionalProperties: true
+
+    TestCaseRunRequestResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/TestCaseRunRequestData"
+
+    TestCase:
+      type: object
+      properties:
+        id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        description:
+          type: string
+        name:
+          type: string
+      additionalProperties: true
+
+    TestCasesListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/TestCase"

@@ -1,0 +1,324 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Folders
+  description: |
+    Endpoints to manage folders and projects (top-level folders) in a Workato workspace.
+    Rate limited to 60 requests per minute across all Folders endpoints.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: folders
+    description: Manage folders and projects (top-level folders).
+paths:
+  /api/folders:
+    get:
+      tags: [folders]
+      summary: List folders
+      description: Lists all folders. Supports filtering by parent folder and by last update time.
+      operationId: listFolders
+      parameters:
+        - in: query
+          name: parent_id
+          schema:
+            type: string
+          description: Parent folder ID. Defaults to Home folder.
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+        - in: query
+          name: with_nested_folders
+          schema:
+            type: boolean
+            default: false
+          description: If false, returns all immediate child folders under root, excluding root.
+        - in: query
+          name: updated_after
+          schema:
+            type: string
+            format: date-time
+          description: Filter to folders updated after this ISO 8601 timestamp (YYYY-MM-DDTHH:MM:SSZ).
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Folder"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [folders]
+      summary: Create a project or folder
+      description: Creates a new folder in the specified parent folder. Defaults to home folder when no parent is supplied.
+      operationId: createFolder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFolderRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    description: The ID of the newly created folder.
+                additionalProperties: true
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/projects:
+    get:
+      tags: [folders]
+      summary: List projects
+      description: Lists all projects. Projects are top-level folders that normally encompass a single use case.
+      operationId: listProjects
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+        - in: query
+          name: updated_after
+          schema:
+            type: string
+            format: date-time
+          description: Filter to projects updated after this ISO 8601 timestamp.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/folders/{folder_id}:
+    put:
+      tags: [folders]
+      summary: Update a folder
+      description: Updates a folder name and optionally moves it to a different parent folder. Cannot convert a folder into a project.
+      operationId: updateFolder
+      parameters:
+        - in: path
+          name: folder_id
+          required: true
+          schema:
+            type: string
+          description: The ID of the folder to update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFolderRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [folders]
+      summary: Delete a folder
+      description: Deletes a folder within your workspace. Use force=true to recursively delete a folder that is not empty.
+      operationId: deleteFolder
+      parameters:
+        - in: path
+          name: folder_id
+          required: true
+          schema:
+            type: string
+          description: The ID of the folder to delete.
+        - in: query
+          name: force
+          schema:
+            type: boolean
+            default: false
+          description: Set to true to delete a folder that contains recipes or connections.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/projects/{project_id}:
+    put:
+      tags: [folders]
+      summary: Update a project
+      description: Updates a project name and optionally its description. Projects are top-level folders.
+      operationId: updateProject
+      parameters:
+        - in: path
+          name: project_id
+          required: true
+          schema:
+            type: string
+          description: The ID of the project to update. Distinct from the project's folder_id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [folders]
+      summary: Delete a project
+      description: Deletes a project and all of its contents (child folders, recipes, connections, and Workflow apps assets).
+      operationId: deleteProject
+      parameters:
+        - in: path
+          name: project_id
+          required: true
+          schema:
+            type: string
+          description: The ID of the project to delete.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+components:
+  schemas:
+    Folder:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        parent_id:
+          type: integer
+          nullable: true
+        is_project:
+          type: boolean
+        project_id:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        folder_id:
+          type: integer
+      additionalProperties: true
+    CreateFolderRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Name of the folder.
+        parent_id:
+          type: string
+          description: Parent folder ID. Defaults to Home folder.
+    UpdateFolderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The new name for the folder. Cannot contain / or \ characters.
+        parent_id:
+          type: string
+          description: The ID of the parent folder to which to move this folder.
+    UpdateProjectRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: The new name for the project. Cannot contain / or \ characters.
+        description:
+          type: string
+          description: The new description for the project.
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: string
+          description: Indicates whether the operation succeeded.
+      additionalProperties: true

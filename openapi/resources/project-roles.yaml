@@ -1,0 +1,262 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Project Roles
+  version: "1.0.0"
+  description: Endpoints for managing project roles in the new permissions model.
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: project-roles
+    description: Manage project roles. Rate limited to 60 requests per minute.
+
+paths:
+  /api/project_roles:
+    get:
+      tags: [project-roles]
+      summary: List project roles
+      description: Retrieves a list of project roles from a workspace.
+      operationId: list-project-roles
+      parameters:
+        - in: query
+          name: name
+          schema:
+            type: string
+          description: Filter project roles by name.
+        - in: query
+          name: "page[number]"
+          schema:
+            type: integer
+            default: 1
+          description: The page number to retrieve.
+        - in: query
+          name: "page[size]"
+          schema:
+            type: integer
+            default: 100
+            maximum: 100
+          description: The number of items per page.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProjectRoleSummary"
+                  total:
+                    type: integer
+                  page:
+                    $ref: "#/components/schemas/PageInfo"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [project-roles]
+      summary: Create a project role
+      description: Creates a new project role.
+      operationId: create-project-role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_role]
+              properties:
+                project_role:
+                  $ref: "#/components/schemas/ProjectRoleInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ProjectRole"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/project_roles/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: The ID of the project role.
+    get:
+      tags: [project-roles]
+      summary: Get project role details
+      description: Retrieves a project role by its ID.
+      operationId: get-project-role
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ProjectRole"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [project-roles]
+      summary: Update a project role
+      description: Updates an existing project role by its ID.
+      operationId: update-project-role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_role]
+              properties:
+                project_role:
+                  $ref: "#/components/schemas/ProjectRoleInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ProjectRole"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [project-roles]
+      summary: Delete a project role
+      description: Deletes a project role by its ID. Returns 204 No Content on success.
+      operationId: delete-project-role
+      responses:
+        "204":
+          description: No Content. The role was deleted successfully.
+        "400":
+          description: Bad Request (for example, when collaborators are still assigned to the role).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    ProjectRoleSummary:
+      type: object
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        name:
+          type: string
+        members_count:
+          type: integer
+        type:
+          type: string
+          description: One of system, custom, inheritable, inherited.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ProjectRole:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        config:
+          type: object
+          description: Defines the privileges assigned to the role.
+          additionalProperties: true
+        members_count:
+          type: integer
+        type:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ProjectRoleInput:
+      type: object
+      required: [name, config]
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          description: The name of the project role.
+        config:
+          type: object
+          description: Defines the privileges assigned to the role.
+          additionalProperties: true
+        inheritable:
+          type: boolean
+          default: false
+          description: Whether child workspaces inherit the role. Only settable in Admin AHQ or Embedded partner workspaces.
+    PageInfo:
+      type: object
+      properties:
+        number:
+          type: integer
+        size:
+          type: integer

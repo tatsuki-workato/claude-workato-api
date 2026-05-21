@@ -1,0 +1,484 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Workspace collaborators
+  description: |
+    Endpoints to manage collaborators (team members) in a Workato workspace, including
+    invitations, role updates, deletions, project grants, and privileges.
+    API clients require access to the DEV environment to manage collaborators.
+    Rate limited to 60 requests per minute. Invitations are further limited to one
+    request per user/workspace every 20 minutes.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: team
+    description: Manage workspace collaborators.
+paths:
+  /api/member_invitations:
+    post:
+      tags: [team]
+      summary: Invite a collaborator
+      description: |
+        Invites a collaborator to your workspace. Sends an email invitation when the
+        provided email does not belong to an existing user. Limited to one request per
+        email and workspace combination every 20 minutes.
+      operationId: inviteCollaborator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteCollaboratorRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                additionalProperties: true
+        "400":
+          description: Bad request (e.g., role or environment not found).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/members:
+    get:
+      tags: [team]
+      summary: Get list of collaborators
+      description: Retrieves a list of all collaborators in a workspace, optionally filtered by email.
+      operationId: listCollaborators
+      parameters:
+        - in: query
+          name: email
+          schema:
+            type: string
+          description: Filter collaborators whose email contains the provided value (URL-encoded).
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollaboratorListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/members/{id}:
+    get:
+      tags: [team]
+      summary: Get collaborator details
+      description: Gets details about a single collaborator, including groups, roles, last activity, and timezone.
+      operationId: getCollaborator
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollaboratorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [team]
+      summary: Update collaborator roles
+      description: Updates an existing collaborator's environment roles by their ID. Use NoAccess to remove access.
+      operationId: updateCollaboratorRoles
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCollaboratorRolesRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      result:
+                        type: string
+                    additionalProperties: true
+                additionalProperties: true
+        "400":
+          description: Bad request (e.g., role or environment not found).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [team]
+      summary: Delete a collaborator
+      description: Deletes a collaborator by their ID.
+      operationId: deleteCollaborator
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorId"
+      responses:
+        "204":
+          description: No content. The collaborator was deleted.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/members/{id}/project_grants:
+    get:
+      tags: [team]
+      summary: List a collaborator's project grants
+      description: Retrieves project grants directly assigned to a collaborator. Does not include access from collaborator groups.
+      operationId: listCollaboratorProjectGrants
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorId"
+        - in: query
+          name: "page[number]"
+          schema:
+            type: integer
+            default: 1
+          description: The page number to retrieve.
+        - in: query
+          name: "page[size]"
+          schema:
+            type: integer
+            default: 100
+            maximum: 100
+          description: The number of items per page.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectGrantsResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/members/{id}/privileges:
+    get:
+      tags: [team]
+      summary: Get collaborator privileges
+      description: |
+        Retrieves the privileges and roles of a collaborator, returning an array of
+        roles per environment with all assigned permissions.
+      operationId: getCollaboratorPrivileges
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollaboratorPrivilegesResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/members/{id}/projects_privileges:
+    get:
+      tags: [team]
+      summary: Get collaborator project privileges
+      description: |
+        Retrieves project-level access for a collaborator, including access from
+        collaborator groups. Useful for auditing project permissions.
+      operationId: getCollaboratorProjectPrivileges
+      parameters:
+        - $ref: "#/components/parameters/CollaboratorId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollaboratorProjectPrivilegesResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+components:
+  parameters:
+    CollaboratorId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+      description: The ID of the collaborator.
+  schemas:
+    EnvRole:
+      type: object
+      required: [environment_type, name]
+      properties:
+        environment_type:
+          type: string
+          description: Workspace environment type (e.g., dev, test, prod).
+        name:
+          type: string
+          description: Role name (e.g., Admin, Operator, NoAccess).
+        role_type:
+          type: string
+          description: Role type. Accepted values include privilege_group and environment.
+          default: privilege_group
+    InviteCollaboratorRequest:
+      type: object
+      required: [name, email, env_roles]
+      properties:
+        name:
+          type: string
+          description: Name of the collaborator.
+        email:
+          type: string
+          format: email
+          description: Email of the collaborator.
+        env_roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnvRole"
+          description: Environment roles to assign to the collaborator.
+        role_name:
+          type: string
+          deprecated: true
+          description: Deprecated. Use env_roles instead.
+        user_group_ids:
+          type: array
+          items:
+            type: string
+          description: IDs of collaborator groups to assign.
+    UpdateCollaboratorRolesRequest:
+      type: object
+      required: [env_roles]
+      properties:
+        env_roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnvRole"
+    UserGroupRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        system:
+          type: boolean
+      additionalProperties: true
+    CollaboratorRole:
+      type: object
+      properties:
+        environment_type:
+          type: string
+        role_name:
+          type: string
+        role_type:
+          type: string
+      additionalProperties: true
+    LastActivityLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        event_type:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+    Collaborator:
+      type: object
+      properties:
+        id:
+          type: integer
+        grant_type:
+          type: string
+          description: team for collaborators, federation_manager for workspace moderators.
+        user_groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserGroupRef"
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollaboratorRole"
+        last_activity_log:
+          $ref: "#/components/schemas/LastActivityLog"
+        external_id:
+          type: string
+          nullable: true
+        name:
+          type: string
+        email:
+          type: string
+        time_zone:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+    CollaboratorListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Collaborator"
+        total:
+          type: integer
+    CollaboratorResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/Collaborator"
+    ProjectGrant:
+      type: object
+      properties:
+        id:
+          type: string
+        project:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            environment:
+              type: object
+              properties:
+                id:
+                  type: integer
+                type:
+                  type: string
+              additionalProperties: true
+          additionalProperties: true
+        project_role:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+          additionalProperties: true
+      additionalProperties: true
+    PageMeta:
+      type: object
+      properties:
+        number:
+          type: integer
+        size:
+          type: integer
+    ProjectGrantsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectGrant"
+        total:
+          type: integer
+        page:
+          $ref: "#/components/schemas/PageMeta"
+    CollaboratorPrivilegesEntry:
+      type: object
+      properties:
+        environment_type:
+          type: string
+        name:
+          type: string
+        role_type:
+          type: string
+          description: privilege_group (legacy) or environment (new).
+        privileges:
+          type: object
+          description: Map of resource name to array of permission strings.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      additionalProperties: true
+    CollaboratorPrivilegesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollaboratorPrivilegesEntry"
+    CollaboratorProjectPrivilegesEntry:
+      type: object
+      properties:
+        environment:
+          type: object
+          properties:
+            id:
+              type: integer
+            type:
+              type: string
+          additionalProperties: true
+        projects:
+          type: object
+          description: Map of project ID to a map of resource to permissions.
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+      additionalProperties: true
+    CollaboratorProjectPrivilegesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollaboratorProjectPrivilegesEntry"

@@ -1,0 +1,83 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Tag assignments
+  version: "1.0.0"
+  description: |
+    Apply tags to or remove tags from assets (recipes and connections) in a
+    workspace. To create, retrieve, update, or delete the tags themselves,
+    use the Environment management API.
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: tag-assignments
+    description: Apply or remove tag assignments on recipes and connections.
+
+paths:
+  /api/tags_assignments:
+    post:
+      tags: [tag-assignments]
+      summary: Manage tag assignments
+      description: |
+        Applies or removes tags from recipes and connections in the workspace.
+        Provide tag handles in `add_tags` and/or `remove_tags`, plus at least
+        one of `recipe_ids` or `connection_ids` to identify the assets to
+        update. Retrieve tag handles via the List tags endpoint
+        (`GET /api/tags`).
+      operationId: manage_tag_assignments
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagAssignmentRequest"
+      responses:
+        "200":
+          description: Tag assignments updated. No response body.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Token
+  schemas:
+    TagAssignmentRequest:
+      type: object
+      description: |
+        Request body for applying/removing tag assignments. At least one of
+        `recipe_ids` or `connection_ids` must be provided.
+      properties:
+        add_tags:
+          type: array
+          description: Tag handles to apply to the specified assets.
+          items:
+            type: string
+        remove_tags:
+          type: array
+          description: Tag handles to remove from the specified assets.
+          items:
+            type: string
+        recipe_ids:
+          type: array
+          description: Recipe IDs to tag or untag. Required if `connection_ids` is not provided.
+          items:
+            type: integer
+        connection_ids:
+          type: array
+          description: Connection IDs to tag or untag. Required if `recipe_ids` is not provided.
+          items:
+            type: integer

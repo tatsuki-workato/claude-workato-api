@@ -1,0 +1,154 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Activity audit log reference
+  description: |
+    Reference documentation for the Activity audit log: enumerates supported
+    resource types and event types that can be returned by
+    `GET /api/activity_logs` (documented in `environment-management.yaml`).
+    This file documents no endpoints itself; it provides shared schema
+    enumerations used by activity log payloads.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: activity-reference
+    description: Reference for activity audit log resource types and event types.
+paths: {}
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    ActivityResourceType:
+      type: string
+      description: Resource types returned in audit log entries.
+      enum:
+        - Account
+        - AccountProperty
+        - Adapter
+        - ApiAccessProfile
+        - ApiClient
+        - ApiCustomer
+        - ApiEndpoint
+        - ApiGroup
+        - ApiPolicy
+        - ApiPrivilegeGroup
+        - AuditLogReplicationSettings
+        - CommunityAdapterPublication
+        - CustomOauthKey
+        - CustomOauthKeyAssignment
+        - Deployment
+        - ExportManifest
+        - Flow
+        - Folder
+        - LCAP::Models::App
+        - LCAP::Models::Page
+        - LookupTable
+        - ManagedUserGrant
+        - MemberInvitation
+        - OrganizationAdapterPublication
+        - Package
+        - PrivilegeGroup
+        - Project
+        - ProjectBuild
+        - ProjectProperty
+        - SharedAccount
+        - SharingToken
+        - Tags::Models::Tag
+        - TeamProfile
+        - Topic
+        - User
+        - WorkatoDbTable
+        - WorkatoSchema
+        - WorkatoTemplate
+        - dashboards_page
+        - field_map_schema
+        - lcap_app_user_group_role_assignment
+        - lcap_app_workflow_stage
+        - lcap_apps_portal
+        - lcap_user
+        - lcap_user_group
+        - test_case
+    ActivityEventType:
+      type: string
+      description: |
+        Event type for an activity log entry. Examples include
+        `recipe_created`, `connection_connected`, `user_login`,
+        `deployment_finished`. Refer to the Workato docs for the
+        complete list grouped by resource type.
+    ActivityLogResource:
+      type: object
+      description: Resource referenced by an activity log entry.
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/ActivityResourceType"
+        email:
+          type: string
+        email_confirmed_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+    ActivityLogWorkspace:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        environment:
+          type: string
+      additionalProperties: true
+    ActivityLogUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+      additionalProperties: true
+    ActivityLogDetails:
+      type: object
+      properties:
+        request:
+          type: object
+          properties:
+            ip:
+              type: string
+            user_agent:
+              type: string
+          additionalProperties: true
+        activity:
+          type: string
+      additionalProperties: true
+    ActivityLogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        type:
+          $ref: "#/components/schemas/ActivityEventType"
+        workspace:
+          $ref: "#/components/schemas/ActivityLogWorkspace"
+        user:
+          $ref: "#/components/schemas/ActivityLogUser"
+        details:
+          $ref: "#/components/schemas/ActivityLogDetails"
+        resource:
+          $ref: "#/components/schemas/ActivityLogResource"
+      additionalProperties: true

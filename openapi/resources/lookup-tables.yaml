@@ -1,0 +1,437 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Lookup Tables
+  description: |
+    Endpoints to manage Workato lookup tables and their rows programmatically.
+
+    Rate limits:
+      - POST /api/lookup_tables/batch_delete: 1 request per second.
+      - All other lookup tables endpoints: 60 requests per minute.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: lookup-tables
+    description: Lookup tables and rows
+paths:
+  /api/lookup_tables:
+    get:
+      tags: [lookup-tables]
+      summary: List lookup tables
+      description: Returns a list of lookup tables belonging to a customer. The response includes the project_id of the project to which the lookup table belongs.
+      operationId: listLookupTables
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LookupTable"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [lookup-tables]
+      summary: Create a new lookup table
+      description: Creates a new lookup table. You can make the lookup table available across your workspace or scope it to a specific project.
+      operationId: createLookupTable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLookupTableRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LookupTable"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/lookup_tables/batch_delete:
+    post:
+      tags: [lookup-tables]
+      summary: Delete lookup tables in batch
+      description: Deletes the specified lookup tables in a single request. Rate limited to 1 request per second.
+      operationId: batchDeleteLookupTables
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchDeleteLookupTablesRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchDeleteLookupTablesResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/lookup_tables/{lookup_table_id}/rows:
+    parameters:
+      - $ref: "#/components/parameters/LookupTableIdPath"
+    get:
+      tags: [lookup-tables]
+      summary: List rows
+      description: Returns a list of rows from the specified lookup table. Supports filtering by column values and pagination.
+      operationId: listLookupTableRows
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+          description: Page number. Defaults to 1.
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+            default: 500
+            maximum: 1000
+          description: Page size. Defaults to 500. Maximum is 1000.
+        - in: query
+          name: by
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+          description: Filter criteria expressed as by[<col name>]=<value>. Provide multiple parameters to match by multiple columns.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LookupTableRow"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [lookup-tables]
+      summary: Add a row
+      description: Adds a new row to the lookup table.
+      operationId: addLookupTableRow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddLookupTableRowRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LookupTableRow"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/lookup_tables/{lookup_table_id}/lookup:
+    parameters:
+      - $ref: "#/components/parameters/LookupTableIdPath"
+    get:
+      tags: [lookup-tables]
+      summary: Lookup a row
+      description: Finds the first row matching the given criteria in the lookup table. Returns 404 when the lookup fails.
+      operationId: lookupLookupTableRow
+      parameters:
+        - in: query
+          name: by
+          required: true
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+          description: Lookup criteria expressed as by[<col name>]=<value>. Provide multiple parameters to match by multiple columns.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LookupTableRow"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/lookup_tables/{lookup_table_id}/rows/{row_id}:
+    parameters:
+      - $ref: "#/components/parameters/LookupTableIdPath"
+      - $ref: "#/components/parameters/RowIdPath"
+    get:
+      tags: [lookup-tables]
+      summary: Get a row
+      description: Gets a single row from the lookup table by ID.
+      operationId: getLookupTableRow
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LookupTableRow"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [lookup-tables]
+      summary: Update a row
+      description: Updates a row in the lookup table. Only the columns provided in the request are updated.
+      operationId: updateLookupTableRow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLookupTableRowRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LookupTableRow"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [lookup-tables]
+      summary: Delete a row
+      description: Deletes a row from the lookup table.
+      operationId: deleteLookupTableRow
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteLookupTableRowResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  parameters:
+    LookupTableIdPath:
+      in: path
+      name: lookup_table_id
+      required: true
+      schema:
+        type: integer
+      description: Lookup table id.
+    RowIdPath:
+      in: path
+      name: row_id
+      required: true
+      schema:
+        type: integer
+      description: Row id.
+
+  schemas:
+    LookupTable:
+      type: object
+      description: A Workato lookup table.
+      properties:
+        id:
+          type: integer
+          description: Lookup table id.
+        name:
+          type: string
+          description: Lookup table name.
+        schema:
+          type: string
+          description: JSON-encoded string describing the table's columns.
+        project_id:
+          oneOf:
+            - type: integer
+            - type: string
+          description: Id of the project owning the lookup table when project-scoped.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+
+    LookupTableRow:
+      type: object
+      description: A row in a lookup table.
+      properties:
+        id:
+          type: integer
+          description: Row id.
+        data:
+          type: object
+          description: Map of column label to cell value.
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+
+    LookupTableSchemaColumn:
+      type: object
+      description: A column definition for a new lookup table.
+      properties:
+        label:
+          type: string
+          description: Column label.
+      additionalProperties: true
+
+    CreateLookupTableRequest:
+      type: object
+      required: [lookup_table]
+      description: Wrapper payload for creating a lookup table.
+      properties:
+        lookup_table:
+          type: object
+          required: [name, schema]
+          properties:
+            name:
+              type: string
+              description: Name for the new lookup table.
+            project_id:
+              type: integer
+              description: Optional project id to scope the lookup table.
+            schema:
+              type: array
+              description: Column definitions. Maximum 10 columns.
+              maxItems: 10
+              items:
+                $ref: "#/components/schemas/LookupTableSchemaColumn"
+
+    AddLookupTableRowRequest:
+      type: object
+      required: [data]
+      description: Payload to add a row.
+      properties:
+        data:
+          type: object
+          description: Column name to value map for the new row.
+          additionalProperties: true
+
+    UpdateLookupTableRowRequest:
+      type: object
+      required: [data]
+      description: Payload to update a row. Only the columns provided are updated.
+      properties:
+        data:
+          type: object
+          description: Column name to value map of fields to update.
+          additionalProperties: true
+
+    BatchDeleteLookupTablesRequest:
+      type: object
+      required: [ids]
+      description: Payload listing lookup table IDs to delete.
+      properties:
+        ids:
+          type: array
+          description: Lookup table IDs to delete.
+          items:
+            type: integer
+
+    BatchDeleteLookupTablesResponse:
+      type: object
+      description: Result of a batch delete operation.
+      properties:
+        data:
+          type: object
+          properties:
+            deleted:
+              type: array
+              items:
+                type: integer
+          additionalProperties: true
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    DeleteLookupTableRowResponse:
+      type: object
+      description: Result of a row delete operation.
+      properties:
+        success:
+          type: boolean
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Token

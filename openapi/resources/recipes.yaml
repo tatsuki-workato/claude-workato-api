@@ -1,0 +1,1040 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Recipes
+  version: "1.0.0"
+  description: |
+    Endpoints for managing recipes: create, read, update, copy, delete, lifecycle
+    control (start/stop/reset/poll/connect), version inspection, and performance health.
+
+servers:
+  - url: https://www.workato.com
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: recipes
+    description: Recipe management and lifecycle endpoints.
+
+paths:
+  /api/recipes:
+    get:
+      tags: [recipes]
+      summary: List recipes
+      description: Returns recipes belonging to the authenticated user, in descending ID order.
+      operationId: listRecipes
+      parameters:
+        - in: query
+          name: adapter_names_all
+          required: false
+          schema:
+            type: string
+          description: Comma-separated list of adapter names. Resulting recipes use ALL of the given adapters.
+        - in: query
+          name: adapter_names_any
+          required: false
+          schema:
+            type: string
+          description: Comma-separated list of adapter names. Resulting recipes use AT LEAST ONE of the given adapters.
+        - in: query
+          name: folder_id
+          required: false
+          schema:
+            type: string
+          description: Return recipes in the specified folder.
+        - in: query
+          name: with_subfolders
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Include recipes from subfolders of the specified folder.
+        - in: query
+          name: order
+          required: false
+          schema:
+            type: string
+            enum: [activity, default]
+          description: Ordering method.
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+        - in: query
+          name: running
+          required: false
+          schema:
+            type: boolean
+          description: If true, returns running recipes only.
+        - in: query
+          name: since_id
+          required: false
+          schema:
+            type: integer
+          description: Return recipes with IDs lower than the specified ID.
+        - in: query
+          name: stopped_after
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: Filter recipes stopped after the specified ISO 8601 timestamp (YYYY-MM-DDTHH:MM:SSZ).
+        - in: query
+          name: stop_cause
+          required: false
+          schema:
+            type: string
+            enum:
+              - trigger_errors_limit
+              - action_quota_limit
+              - trial_expired
+              - txn_quota_limit
+          description: Filter by stop cause.
+        - in: query
+          name: updated_after
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: Filter recipes updated after the specified ISO 8601 timestamp.
+        - in: query
+          name: "includes[]"
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [tags]
+          explode: true
+          description: Additional fields to include in the response. Accepts "tags".
+        - in: query
+          name: exclude_code
+          required: false
+          schema:
+            type: boolean
+          description: Exclude recipe code from the response to avoid timeouts on lengthy recipes.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipesListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+    post:
+      tags: [recipes]
+      summary: Create a recipe
+      description: |
+        Creates a recipe based on the request payload. Starting May 7, 2026,
+        folder_id is required and cannot reference the Home assets folder.
+      operationId: createRecipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeCreateRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeCreateResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{id}:
+    get:
+      tags: [recipes]
+      summary: Get recipe details
+      description: Returns details about a recipe. Lifetime task count includes data starting from March 19, 2021.
+      operationId: getRecipe
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+        - in: query
+          name: "includes[]"
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [tags]
+          explode: true
+          description: Additional fields to include. Accepts "tags".
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recipe"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+    put:
+      tags: [recipes]
+      summary: Update a recipe
+      description: Update an existing recipe. Updating a running recipe returns an error.
+      operationId: updateRecipe
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeUpdateRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+    delete:
+      tags: [recipes]
+      summary: Delete a recipe
+      description: Delete the specified recipe.
+      operationId: deleteRecipe
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{id}/copy:
+    post:
+      tags: [recipes]
+      summary: Copy a recipe
+      description: |
+        Copy an existing recipe. Starting May 7, 2026, folder_id is required
+        and must reference a project or folder other than the Home assets folder.
+      operationId: copyRecipe
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                folder_id:
+                  type: string
+                  description: Destination folder ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeCopyResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{id}/start:
+    put:
+      tags: [recipes]
+      summary: Start a recipe
+      description: Starts a recipe.
+      operationId: startRecipe
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{id}/stop:
+    put:
+      tags: [recipes]
+      summary: Stop a recipe
+      description: Stops a recipe.
+      operationId: stopRecipe
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{recipe_id}/reset_trigger:
+    post:
+      tags: [recipes]
+      summary: Reset recipe trigger
+      description: |
+        Reset the recipe trigger cursor to re-sync data from the source application.
+        Only compatible with polling and scheduled triggers. Job history is retained
+        and an event is recorded in the recipe's Activity audit log.
+      operationId: resetRecipeTrigger
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{recipe_id}/connect:
+    put:
+      tags: [recipes]
+      summary: Update connection for a recipe
+      description: Updates the chosen connection for a specific connector in a stopped recipe.
+      operationId: updateRecipeConnection
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeConnectRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{recipe_id}/poll_now:
+    post:
+      tags: [recipes]
+      summary: Activate a polling trigger for a recipe
+      description: Triggers the recipe's polling trigger to execute immediately. Use jobs APIs to check status.
+      operationId: pollRecipeNow
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      responses:
+        "200":
+          description: Job started or already in progress.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                    additionalProperties: true
+        "400":
+          description: Bad request (e.g. trial expired).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{recipe_id}/versions:
+    get:
+      tags: [recipes]
+      summary: Get recipe versions
+      description: Retrieve detailed information about all versions of a recipe.
+      operationId: listRecipeVersions
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: string
+          description: Recipe ID.
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeVersionsListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{recipe_id}/versions/{id}:
+    get:
+      tags: [recipes]
+      summary: Get a specific recipe version
+      description: Retrieve detailed information about a specific recipe version.
+      operationId: getRecipeVersion
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: string
+          description: Recipe ID.
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Recipe version ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeVersion"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+    put:
+      tags: [recipes]
+      summary: Update a recipe version comment (PUT)
+      description: Update the comment associated with a specific recipe version. Only the comment is modified.
+      operationId: updateRecipeVersionCommentPut
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: string
+          description: Recipe ID.
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Recipe version ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeVersionCommentUpdateRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeVersion"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+    patch:
+      tags: [recipes]
+      summary: Update a recipe version comment (PATCH)
+      description: Update the comment associated with a specific recipe version. Only the comment is modified.
+      operationId: updateRecipeVersionCommentPatch
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: string
+          description: Recipe ID.
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Recipe version ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeVersionCommentUpdateRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeVersion"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/recipes/{recipe_id}/health:
+    get:
+      tags: [recipes]
+      summary: Get recipe health
+      description: |
+        Returns the most recent optimization report for the recipe, including
+        Performance Copilot checks, rule violations, and total score. Returns
+        null if no scan has been performed.
+      operationId: getRecipeHealth
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeHealthResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+    post:
+      tags: [recipes]
+      summary: Start analyzing recipe health
+      description: |
+        Queues a recipe for analysis by Performance Copilot. Rate limited to
+        20 requests per minute.
+      operationId: startRecipeHealthScan
+      parameters:
+        - in: path
+          name: recipe_id
+          required: true
+          schema:
+            type: integer
+          description: Recipe ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: enqueued
+                additionalProperties: true
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+
+    RecipeConfigEntry:
+      type: object
+      properties:
+        keyword:
+          type: string
+        name:
+          type: string
+        provider:
+          type: string
+        skip_validation:
+          type: boolean
+        account_id:
+          type: integer
+          nullable: true
+      additionalProperties: true
+
+    Recipe:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        copy_count:
+          type: integer
+        trigger_application:
+          type: string
+          nullable: true
+        action_applications:
+          type: array
+          items:
+            type: string
+        applications:
+          type: array
+          items:
+            type: string
+        description:
+          type: string
+          nullable: true
+        project_id:
+          type: integer
+          nullable: true
+        parameters_schema:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        parameters:
+          type: object
+          additionalProperties: true
+        folder_id:
+          type: integer
+          nullable: true
+        running:
+          type: boolean
+        job_succeeded_count:
+          type: integer
+        job_failed_count:
+          type: integer
+        lifetime_task_count:
+          type: integer
+        last_run_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_job_started_at:
+          type: string
+          format: date-time
+          nullable: true
+        stopped_at:
+          type: string
+          format: date-time
+          nullable: true
+        webhook_url:
+          type: string
+          format: uri
+          nullable: true
+        stop_cause:
+          type: string
+          nullable: true
+        config:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeConfigEntry"
+        trigger_closure:
+          type: string
+          nullable: true
+        code:
+          type: string
+          description: JSON string describing the recipe configuration of each step.
+        version_no:
+          type: integer
+        version_author_name:
+          type: string
+          nullable: true
+        version_author_email:
+          type: string
+          nullable: true
+        version_comment:
+          type: string
+          nullable: true
+        author_name:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          description: Returned when includes[]=tags is requested.
+          items:
+            type: string
+      additionalProperties: true
+
+    RecipesListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recipe"
+        count:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+      additionalProperties: true
+
+    RecipeBody:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the recipe.
+        code:
+          type: string
+          description: JSON string of recipe lines.
+        config:
+          type: string
+          description: JSON string of connection lines.
+        folder_id:
+          type: string
+          description: Folder for the recipe.
+        description:
+          type: string
+          description: Recipe description.
+
+    RecipeCreateRequest:
+      type: object
+      required: [recipe]
+      properties:
+        recipe:
+          allOf:
+            - $ref: "#/components/schemas/RecipeBody"
+            - type: object
+              required: [code]
+
+    RecipeUpdateRequest:
+      type: object
+      properties:
+        recipe:
+          $ref: "#/components/schemas/RecipeBody"
+
+    RecipeCreateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        id:
+          type: integer
+
+    RecipeCopyResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        new_flow_id:
+          type: integer
+
+    RecipeConnectRequest:
+      type: object
+      required: [adapter_name, connection_id]
+      properties:
+        adapter_name:
+          type: string
+          description: Internal name of the connector (e.g. salesforce).
+        connection_id:
+          type: integer
+          description: ID of the connection that replaces the existing one.
+
+    RecipeVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+        comment:
+          type: string
+          nullable: true
+        version_no:
+          type: integer
+        author_name:
+          type: string
+          nullable: true
+        author_email:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+
+    RecipeVersionsListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeVersion"
+      additionalProperties: true
+
+    RecipeVersionCommentUpdateRequest:
+      type: object
+      required: [comment]
+      properties:
+        comment:
+          type: string
+          maxLength: 255
+          description: New comment for the recipe version. Max 255 characters.
+
+    RecipeHealthRule:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        title:
+          type: string
+        category:
+          type: string
+          enum: [cost, performance, quality]
+        impact:
+          type: string
+          enum: [low, medium, high, critical]
+        effort:
+          type: string
+          enum: [low, medium, high]
+        level:
+          type: string
+          enum: [single_step, multi_step, recipe]
+        is_copilot_reparable:
+          type: boolean
+      additionalProperties: true
+
+    RecipeHealthViolation:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        explanation:
+          type: string
+        suggestion:
+          type: string
+        level:
+          type: string
+        locations:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      additionalProperties: true
+
+    RecipeHealthCheck:
+      type: object
+      properties:
+        rule:
+          $ref: "#/components/schemas/RecipeHealthRule"
+        violations:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeHealthViolation"
+
+    RecipeHealthImpactSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        broken_rules:
+          type: integer
+        violations:
+          type: integer
+        weight:
+          type: integer
+
+    RecipeHealthReport:
+      type: object
+      properties:
+        total_score:
+          type: integer
+        impact:
+          type: object
+          properties:
+            low:
+              $ref: "#/components/schemas/RecipeHealthImpactSummary"
+            medium:
+              $ref: "#/components/schemas/RecipeHealthImpactSummary"
+            high:
+              $ref: "#/components/schemas/RecipeHealthImpactSummary"
+            critical:
+              $ref: "#/components/schemas/RecipeHealthImpactSummary"
+        completed_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+
+    RecipeHealthData:
+      type: object
+      nullable: true
+      properties:
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeHealthCheck"
+        report:
+          $ref: "#/components/schemas/RecipeHealthReport"
+        version:
+          type: integer
+      additionalProperties: true
+
+    RecipeHealthResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/RecipeHealthData"

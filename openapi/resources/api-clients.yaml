@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info:
+  title: Workato API - API Clients (Overview)
+  description: |
+    The API Clients page in Workato docs is a conceptual overview of API client
+    authentication and the UI workflows for creating client roles, creating API
+    clients, refreshing tokens, editing, and deleting them. It documents no HTTP
+    endpoints itself. For the programmatic management endpoints, see
+    `api-client-apis.yaml`.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: api-clients
+    description: Overview of Workato API clients, client roles, and token management (UI workflows).
+paths: {}
+components:
+  schemas: {}

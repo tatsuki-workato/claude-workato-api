@@ -1,0 +1,1418 @@
+openapi: 3.0.3
+info:
+  title: Workato API - API Platform
+  description: |
+    Endpoints to manage Workato's API Platform: API collections, API endpoints,
+    API clients (legacy and v2), access profiles, API keys, API portals, and
+    certificate bundles.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: api-platform
+    description: API collections, endpoints, clients, access profiles, keys, portals and certificate bundles.
+
+paths:
+  /api/api_collections:
+    get:
+      tags: [api-platform]
+      summary: List API collections
+      operationId: list-api-collections
+      description: List all API collections. Returns the project_id of the project each collection belongs to.
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+        - $ref: "../_common.yaml#/components/parameters/Page"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiCollection"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [api-platform]
+      summary: Create an API collection
+      operationId: create-api-collection
+      description: Create an API collection within the specified project.
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The ID of the project the collection belongs to.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: Name of the collection.
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCollection"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/api_endpoints:
+    get:
+      tags: [api-platform]
+      summary: List API endpoints
+      operationId: list-api-endpoints
+      description: List all API endpoints. Specify api_collection_id to filter to a collection.
+      parameters:
+        - name: api_collection_id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: ID of the API collection. If absent, all endpoints are returned.
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+        - $ref: "../_common.yaml#/components/parameters/Page"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiEndpoint"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/api_endpoints/{api_endpoint_id}/enable:
+    put:
+      tags: [api-platform]
+      summary: Enable an API endpoint
+      operationId: enable-api-endpoint
+      description: Enable an API endpoint. The associated recipe must be running.
+      parameters:
+        - $ref: "#/components/parameters/ApiEndpointId"
+      responses:
+        "200":
+          description: Success
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/api_endpoints/{api_endpoint_id}/disable:
+    put:
+      tags: [api-platform]
+      summary: Disable an API endpoint
+      operationId: disable-api-endpoint
+      description: Disable an active API endpoint so it can no longer be called by clients.
+      parameters:
+        - $ref: "#/components/parameters/ApiEndpointId"
+      responses:
+        "200":
+          description: Success
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/api_clients:
+    get:
+      tags: [api-platform]
+      summary: List API clients (legacy)
+      operationId: list-api-clients
+      description: |
+        List all API clients (legacy). Use `List API clients (v2)` for new
+        integrations.
+      deprecated: true
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiClientLegacy"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [api-platform]
+      summary: Create an API client (legacy)
+      operationId: create-api-client
+      description: Create a new API client within the specified project (legacy).
+      deprecated: true
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The ID of the project.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClientLegacy"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v2/api_clients:
+    get:
+      tags: [api-platform]
+      summary: List API clients (v2)
+      operationId: list-api-clients-v2
+      description: List all API clients. Workato includes the project_id of the project the client belongs to.
+      parameters:
+        - name: project_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            maximum: 100
+        - name: cert_bundle_ids
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: integer
+          description: Filter clients by certificate bundle IDs.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClientV2ListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [api-platform]
+      summary: Create an API client (v2)
+      operationId: create-api-client-v2
+      description: Create a new API client within the specified project.
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiClientV2CreateRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClientV2DetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v2/api_clients/{api_client_id}:
+    parameters:
+      - $ref: "#/components/parameters/ApiClientId"
+    get:
+      tags: [api-platform]
+      summary: Get API client
+      operationId: get-api-client
+      description: Retrieve details of an API client by ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClientV2DetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [api-platform]
+      summary: Update API client
+      operationId: update-api-client
+      description: Update an existing API client within the specified project.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiClientV2UpdateRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClientV2DetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [api-platform]
+      summary: Delete API client
+      operationId: delete-api-client
+      description: Delete an existing API client.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/api_access_profiles:
+    get:
+      tags: [api-platform]
+      summary: List access profiles (legacy)
+      operationId: list-access-profiles
+      description: |
+        List all access profiles for an API client (legacy). Use `List API
+        keys` for v2.
+      deprecated: true
+      parameters:
+        - name: api_client_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+        - $ref: "../_common.yaml#/components/parameters/Page"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccessProfile"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [api-platform]
+      summary: Create an access profile (legacy)
+      operationId: create-access-profile
+      description: |
+        Create an access profile for an API client (legacy). Use `Create an
+        API key` for v2.
+      deprecated: true
+      parameters:
+        - name: api_client_id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: ID of the API client.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccessProfileCreateRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessProfile"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/api_access_profiles/{api_access_profile_id}:
+    put:
+      tags: [api-platform]
+      summary: Update an access profile (legacy)
+      operationId: update-access-profile
+      description: Update an existing access profile for an API client (legacy).
+      deprecated: true
+      parameters:
+        - name: api_access_profile_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccessProfileUpdateRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessProfile"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/api_access_profiles/{api_access_profile_id}/enable:
+    put:
+      tags: [api-platform]
+      summary: Enable an access profile (legacy)
+      operationId: enable-access-profile
+      deprecated: true
+      description: Enable an access profile for an API client.
+      parameters:
+        - name: api_access_profile_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Success
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/api_access_profiles/{api_access_profile_id}/disable:
+    put:
+      tags: [api-platform]
+      summary: Disable an access profile (legacy)
+      operationId: disable-access-profile
+      deprecated: true
+      description: Disable an access profile for an API client.
+      parameters:
+        - name: api_access_profile_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Success
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/api_access_profiles/{access_profile_id}/refresh_secret:
+    put:
+      tags: [api-platform]
+      summary: Refresh access profile token/secret (legacy)
+      operationId: refresh-token-secret
+      deprecated: true
+      description: |
+        Refresh the auth token or OAuth 2.0 client secret for an access profile.
+        Fails if the authorization type is jwt.
+      parameters:
+        - name: access_profile_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessProfile"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v2/api_clients/{api_client_id}/api_keys:
+    parameters:
+      - $ref: "#/components/parameters/ApiClientId"
+    get:
+      tags: [api-platform]
+      summary: List API keys
+      operationId: list-api-keys
+      description: List all API keys for an API client.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [api-platform]
+      summary: Create an API key
+      operationId: create-an-api-key
+      description: Create a new API key for an API client.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiKeyCreateRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyDetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v2/api_clients/{api_client_id}/api_keys/{api_key_id}:
+    parameters:
+      - $ref: "#/components/parameters/ApiClientId"
+      - $ref: "#/components/parameters/ApiKeyId"
+    put:
+      tags: [api-platform]
+      summary: Update an API key
+      operationId: update-api-key
+      description: Update an existing API key for an API client.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiKeyUpdateRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyDetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [api-platform]
+      summary: Delete API key
+      operationId: delete-api-key
+      description: Delete an API key for an API client.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v2/api_clients/{api_client_id}/api_keys/{api_key_id}/enable:
+    put:
+      tags: [api-platform]
+      summary: Enable API key
+      operationId: enable-api-key
+      description: Enable an API key for an API client.
+      parameters:
+        - $ref: "#/components/parameters/ApiClientId"
+        - $ref: "#/components/parameters/ApiKeyId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v2/api_clients/{api_client_id}/api_keys/{api_key_id}/disable:
+    put:
+      tags: [api-platform]
+      summary: Disable API key
+      operationId: disable-api-key
+      description: Disable an API key for an API client.
+      parameters:
+        - $ref: "#/components/parameters/ApiClientId"
+        - $ref: "#/components/parameters/ApiKeyId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v2/api_clients/{api_client_id}/api_keys/{api_key_id}/refresh_secret:
+    put:
+      tags: [api-platform]
+      summary: Refresh API key secret
+      operationId: refresh-api-key-secret
+      description: Refresh the authentication token or OAuth 2.0 client secret for an API key.
+      parameters:
+        - $ref: "#/components/parameters/ApiClientId"
+        - $ref: "#/components/parameters/ApiKeyId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyDetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v2/api_portals:
+    get:
+      tags: [api-platform]
+      summary: List API portals
+      operationId: list-api-portals
+      description: List all API portals associated with API clients in your workspace.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiPortalListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/cert_bundles:
+    get:
+      tags: [api-platform]
+      summary: List certificate bundles
+      operationId: list-certificate-bundles
+      description: List all certificate bundles.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateBundleListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [api-platform]
+      summary: Create a certificate bundle
+      operationId: create-a-certificate-bundle
+      description: Upload a new certificate bundle.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cert_bundle_pem]
+              properties:
+                cert_bundle_pem:
+                  type: string
+                  format: binary
+                  description: PEM-formatted certificate file.
+                name:
+                  type: string
+                  description: Name of the bundle. Defaults to the uploaded filename.
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateBundleDetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/cert_bundles/{certificate_bundle_id}:
+    parameters:
+      - $ref: "#/components/parameters/CertificateBundleId"
+    put:
+      tags: [api-platform]
+      summary: Update a certificate bundle
+      operationId: update-a-certificate-bundle
+      description: Update a certificate bundle by ID.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                cert_bundle_pem:
+                  type: string
+                  format: binary
+                  description: PEM-formatted certificate file.
+                name:
+                  type: string
+                  description: New name for the bundle.
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateBundleDetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [api-platform]
+      summary: Delete a certificate bundle
+      operationId: delete-a-certificate-bundle
+      description: Delete a certificate bundle by ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/cert_bundles/{certificate_bundle_id}/download:
+    get:
+      tags: [api-platform]
+      summary: Download a certificate bundle
+      operationId: download-a-certificate-bundle
+      description: Download the PEM file of a certificate bundle by ID.
+      parameters:
+        - $ref: "#/components/parameters/CertificateBundleId"
+      responses:
+        "200":
+          description: PEM file contents
+          content:
+            application/x-pem-file:
+              schema:
+                type: string
+                format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  parameters:
+    ApiEndpointId:
+      name: api_endpoint_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: ID of the API endpoint.
+    ApiClientId:
+      name: api_client_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: ID of the API client.
+    ApiKeyId:
+      name: api_key_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: ID of the API key.
+    CertificateBundleId:
+      name: certificate_bundle_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: ID of the certificate bundle.
+
+  schemas:
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+
+    ApiCollection:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        version:
+          type: string
+        url:
+          type: string
+        api_spec_url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        project_id:
+          type: string
+
+    ApiEndpoint:
+      type: object
+      properties:
+        id:
+          type: integer
+        api_collection_id:
+          type: integer
+        flow_id:
+          type: integer
+        name:
+          type: string
+        method:
+          type: string
+        url:
+          type: string
+        legacy_url:
+          type: string
+          nullable: true
+        base_path:
+          type: string
+        path:
+          type: string
+        active:
+          type: boolean
+        legacy:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ApiClientLegacy:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        project_id:
+          type: string
+
+    ApiPolicy:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+
+    ApiClientV2:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        active_api_keys_count:
+          type: integer
+        total_api_keys_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        logo:
+          type: string
+        logo_2x:
+          type: string
+        is_legacy:
+          type: boolean
+        email:
+          type: string
+        auth_type:
+          type: string
+          enum: [token, jwt, oauth2, oidc]
+        mtls_enabled:
+          type: boolean
+        validation_formula:
+          type: string
+        cert_bundle_ids:
+          type: array
+          items:
+            type: integer
+        api_policies:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiPolicy"
+        api_collections:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+        api_keys:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKey"
+      additionalProperties: true
+
+    ApiClientV2ListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiClientV2"
+
+    ApiClientV2DetailResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ApiClientV2"
+
+    ApiClientV2CreateRequest:
+      type: object
+      required: [name, api_collection_ids, auth_type]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        project_id:
+          type: integer
+        api_portal_id:
+          type: integer
+          description: Required when the `email` field is provided.
+        email:
+          type: string
+          description: Required when api_portal_id exists.
+        api_collection_ids:
+          type: array
+          items:
+            type: integer
+        api_policy_id:
+          type: integer
+        auth_type:
+          type: string
+          enum: [token, jwt, oauth2, oidc]
+        jwt_method:
+          type: string
+          enum: [hmac, rsa]
+        jwt_secret:
+          type: string
+        oidc_issuer:
+          type: string
+        oidc_jwks_uri:
+          type: string
+        access_profile_claim:
+          type: string
+        required_claims:
+          type: array
+          items:
+            type: string
+        allowed_issuers:
+          type: array
+          items:
+            type: string
+        mtls_enabled:
+          type: boolean
+        validation_formula:
+          type: string
+        cert_bundle_ids:
+          type: array
+          items:
+            type: integer
+
+    ApiClientV2UpdateRequest:
+      type: object
+      required: [name, api_collection_ids, api_policy_id]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        project_id:
+          type: integer
+        email:
+          type: string
+        api_collection_ids:
+          type: array
+          items:
+            type: integer
+        api_policy_id:
+          type: integer
+        jwt_method:
+          type: string
+          enum: [hmac, rsa]
+        jwt_secret:
+          type: string
+        oidc_issuer:
+          type: string
+        oidc_jwks_uri:
+          type: string
+        access_profile_claim:
+          type: string
+        required_claims:
+          type: array
+          items:
+            type: string
+        allowed_issuers:
+          type: array
+          items:
+            type: string
+        mtls_enabled:
+          type: boolean
+        validation_formula:
+          type: string
+        cert_bundle_ids:
+          type: array
+          items:
+            type: integer
+
+    AccessProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        api_client_id:
+          type: integer
+        api_collection_ids:
+          type: array
+          items:
+            type: integer
+        active:
+          type: boolean
+        auth_type:
+          type: string
+          enum: [token, jwt, oauth2, oidc]
+        jwt_method:
+          type: string
+          nullable: true
+        jwt_secret:
+          type: string
+          nullable: true
+        oauth_client_id:
+          type: string
+          nullable: true
+        oauth_client_secret:
+          type: string
+          nullable: true
+        secret:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AccessProfileCreateRequest:
+      type: object
+      required: [name, api_collection_ids, active, auth_type]
+      properties:
+        name:
+          type: string
+        api_collection_ids:
+          type: array
+          items:
+            type: integer
+        active:
+          type: boolean
+        auth_type:
+          type: string
+          enum: [token, jwt, oauth2, oidc]
+        jwt_method:
+          type: string
+          enum: [hmac, rsa]
+        ip_allow_list:
+          type: array
+          items:
+            type: string
+        jwt_secret:
+          type: string
+        oidc_issuer:
+          type: string
+        oidc_jwks_uri:
+          type: string
+        access_profile_claim:
+          type: string
+        required_claims:
+          type: array
+          items:
+            type: string
+        allowed_issuers:
+          type: array
+          items:
+            type: string
+
+    AccessProfileUpdateRequest:
+      allOf:
+        - $ref: "#/components/schemas/AccessProfileCreateRequest"
+
+    ApiKey:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        auth_type:
+          type: string
+          enum: [token, jwt, oauth2, oidc]
+        ip_allow_list:
+          type: array
+          items:
+            type: string
+        ip_deny_list:
+          type: array
+          items:
+            type: string
+        active:
+          type: boolean
+        active_since:
+          type: string
+          format: date-time
+        auth_token:
+          type: string
+
+    ApiKeyListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKey"
+        count:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+
+    ApiKeyDetailResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ApiKey"
+
+    ApiKeyCreateRequest:
+      type: object
+      required: [name, active]
+      properties:
+        name:
+          type: string
+        active:
+          type: boolean
+        ip_allow_list:
+          type: array
+          items:
+            type: string
+        ip_deny_list:
+          type: array
+          items:
+            type: string
+
+    ApiKeyUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        ip_allow_list:
+          type: array
+          items:
+            type: string
+        ip_deny_list:
+          type: array
+          items:
+            type: string
+
+    ApiPortal:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        name:
+          type: string
+        subdomain:
+          type: string
+        brand_color:
+          type: string
+        api_collection_ids:
+          type: array
+          items:
+            type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        logo:
+          type: string
+        logo_2x:
+          type: string
+      additionalProperties: true
+
+    ApiPortalListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiPortal"
+
+    CertificateBundle:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        cert_count:
+          type: integer
+        leaf_ca_cn:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        client_count:
+          type: integer
+
+    CertificateBundleListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CertificateBundle"
+        count:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+
+    CertificateBundleDetailResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CertificateBundle"

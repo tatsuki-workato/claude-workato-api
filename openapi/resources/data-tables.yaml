@@ -1,0 +1,683 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Data Tables
+  description: |
+    Endpoints to manage Workato data tables, their schemas, and records.
+
+    Two groups of endpoints are exposed:
+      - Table management APIs (under /api/data_tables) served from the standard
+        Workato base URL (https://www.workato.com or regional equivalents).
+      - Record manipulation APIs (under /api/v1/tables) served from a dedicated
+        data-tables host per data center (for example data-tables.workato.com,
+        data-tables.eu.workato.com). Calling a record API on the wrong data
+        center returns 403 Forbidden.
+
+    Rate limit: 60 requests per minute across all data tables endpoints.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+    description: US table management base URL
+  - url: https://data-tables.workato.com
+    description: US record manipulation base URL
+  - url: https://data-tables.eu.workato.com
+    description: EU record manipulation base URL
+  - url: https://data-tables.jp.workato.com
+    description: JP record manipulation base URL
+  - url: https://data-tables.sg.workato.com
+    description: SG record manipulation base URL
+  - url: https://data-tables.au.workato.com
+    description: AU record manipulation base URL
+  - url: https://data-tables.il.workato.com
+    description: IL record manipulation base URL
+  - url: https://data-tables.workatoapp.cn
+    description: CN record manipulation base URL
+  - url: https://data-tables.trial.workato.com
+    description: Trial record manipulation base URL
+security:
+  - BearerAuth: []
+tags:
+  - name: data-tables
+    description: Data table management
+  - name: data-table-records
+    description: Data table record manipulation
+paths:
+  /api/data_tables:
+    get:
+      tags: [data-tables]
+      summary: List data tables
+      description: Returns a list of all data tables in your workspace.
+      operationId: listDataTables
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DataTable"
+                additionalProperties: true
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [data-tables]
+      summary: Create data table
+      description: Creates a data table in a folder you specify.
+      operationId: createDataTable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDataTableRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataTableEnvelope"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/data_tables/{data_table_id}:
+    parameters:
+      - $ref: "#/components/parameters/DataTableIdPath"
+    get:
+      tags: [data-tables]
+      summary: Get data table by ID
+      description: Returns the data table with the specified ID.
+      operationId: getDataTable
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataTableEnvelope"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [data-tables]
+      summary: Update data table
+      description: Updates the specified data table's name, folder, and schema.
+      operationId: updateDataTable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDataTableRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataTableEnvelope"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [data-tables]
+      summary: Delete data table
+      description: Deletes the specified data table.
+      operationId: deleteDataTable
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusEnvelope"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/data_tables/{data_table_id}/truncate:
+    parameters:
+      - $ref: "#/components/parameters/DataTableIdPath"
+    post:
+      tags: [data-tables]
+      summary: Truncate data table
+      description: Deletes all data from the specified data table. The table structure is preserved.
+      operationId: truncateDataTable
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusEnvelope"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v1/tables/{data_table_id}/query:
+    parameters:
+      - $ref: "#/components/parameters/DataTableIdPathStr"
+    post:
+      tags: [data-table-records]
+      summary: Query records (v1)
+      description: Queries records in a data table using filters, ordering, and pagination. Must be called against the data-tables host of your workspace data center.
+      operationId: queryDataTableRecords
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryRecordsRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryRecordsResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v1/tables/{data_table_id}/records:
+    parameters:
+      - $ref: "#/components/parameters/DataTableIdPathStr"
+    post:
+      tags: [data-table-records]
+      summary: Create record (v1)
+      description: Creates a record in the specified data table. Fields may be referenced by name or by their dollar-escaped UUID.
+      operationId: createDataTableRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecordRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordEnvelope"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v1/tables/{data_table_id}/records/{record_id}:
+    parameters:
+      - $ref: "#/components/parameters/DataTableIdPathStr"
+      - $ref: "#/components/parameters/RecordIdPath"
+    put:
+      tags: [data-table-records]
+      summary: Update record (v1)
+      description: Updates a record in the specified data table. Fields not listed in the request remain unchanged.
+      operationId: updateDataTableRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRecordRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordEnvelope"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [data-table-records]
+      summary: Delete record (v1)
+      description: Deletes a record in the specified data table. Returns 200 with no response body when successful.
+      operationId: deleteDataTableRecord
+      responses:
+        "200":
+          description: Success
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v1/tables/{data_table_id}/fields/{field_id}/file:
+    parameters:
+      - $ref: "#/components/parameters/DataTableIdPathStr"
+      - $ref: "#/components/parameters/FieldIdPath"
+    post:
+      tags: [data-table-records]
+      summary: Generate link to upload file (v1)
+      description: Generates a pre-signed URL to upload a file for a file-type column. Use the returned upload_id when you create or update a record.
+      operationId: generateFileUploadLink
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileUploadLinkResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/v1/tables/{data_table_id}/records/{record_id}/fields/{field_id}/file:
+    parameters:
+      - $ref: "#/components/parameters/DataTableIdPathStr"
+      - $ref: "#/components/parameters/RecordIdPath"
+      - $ref: "#/components/parameters/FieldIdPath"
+    get:
+      tags: [data-table-records]
+      summary: Download file from record (v1)
+      description: Generates a link to download the file in the file-type column of a record. Returns 303 with the download URL in the LOCATION header on success.
+      operationId: downloadRecordFile
+      responses:
+        "303":
+          description: Redirect to the download URL in the LOCATION header.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+              description: Pre-signed download URL.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  parameters:
+    DataTableIdPath:
+      in: path
+      name: data_table_id
+      required: true
+      schema:
+        type: string
+      description: Data table ID (UUID).
+    DataTableIdPathStr:
+      in: path
+      name: data_table_id
+      required: true
+      schema:
+        type: string
+      description: Data table ID (UUID).
+    RecordIdPath:
+      in: path
+      name: record_id
+      required: true
+      schema:
+        type: string
+      description: Record ID (UUID).
+    FieldIdPath:
+      in: path
+      name: field_id
+      required: true
+      schema:
+        type: string
+      description: Field (column) ID (UUID).
+
+  schemas:
+    DataTableFieldType:
+      type: string
+      description: Allowed data types for a data table column.
+      enum:
+        - boolean
+        - date
+        - date_time
+        - integer
+        - number
+        - string
+        - file
+        - relation
+
+    DataTableSchemaFieldRelation:
+      type: object
+      description: Indicates that this column links to another data table.
+      properties:
+        table_id:
+          type: string
+          description: ID of the linked data table.
+        field_id:
+          type: string
+          description: Column ID of the linked data table.
+      required: [field_id]
+      additionalProperties: true
+
+    DataTableSchemaField:
+      type: object
+      description: Column definition for a data table.
+      properties:
+        type:
+          $ref: "#/components/schemas/DataTableFieldType"
+        name:
+          type: string
+          description: Column name.
+        optional:
+          type: boolean
+          description: Whether the column is optional. Accepts true/false or 1/0.
+        field_id:
+          type: string
+          description: UUID of the column. Must match the UUID format.
+        hint:
+          type: string
+          description: Tooltip displayed when hovering over the column in the UI.
+        default_value:
+          description: Default value, must match the column data type.
+        metadata:
+          type: object
+          description: Column metadata.
+          additionalProperties: true
+        relation:
+          $ref: "#/components/schemas/DataTableSchemaFieldRelation"
+        multivalue:
+          type: boolean
+          description: Whether the column accepts multiple values.
+      required: [type, name]
+      additionalProperties: true
+
+    DataTable:
+      type: object
+      description: A Workato data table.
+      properties:
+        id:
+          type: string
+          description: Data table ID (UUID).
+        name:
+          type: string
+          description: Data table name.
+        schema:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataTableSchemaField"
+        folder_id:
+          type: integer
+          description: ID of the folder containing the data table.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+
+    DataTableEnvelope:
+      type: object
+      description: Wrapper for a single data table response.
+      properties:
+        data:
+          $ref: "#/components/schemas/DataTable"
+      additionalProperties: true
+
+    StatusEnvelope:
+      type: object
+      description: Simple status wrapper returned by destructive operations.
+      properties:
+        data:
+          type: object
+          properties:
+            status:
+              type: string
+              description: Operation status (for example, "success").
+          additionalProperties: true
+
+    CreateDataTableRequest:
+      type: object
+      required: [name, folder_id, schema]
+      description: Payload to create a data table.
+      properties:
+        name:
+          type: string
+          description: Name of the data table.
+        folder_id:
+          type: integer
+          description: Folder where the data table is created.
+        schema:
+          type: array
+          description: Column definitions for the new table.
+          items:
+            $ref: "#/components/schemas/DataTableSchemaField"
+
+    UpdateDataTableRequest:
+      type: object
+      required: [name, schema]
+      description: Payload to update a data table.
+      properties:
+        name:
+          type: string
+          description: Updated table name.
+        folder_id:
+          oneOf:
+            - type: integer
+            - type: string
+          description: Optional new folder for the data table.
+        schema:
+          type: array
+          description: Updated column definitions.
+          items:
+            $ref: "#/components/schemas/DataTableSchemaField"
+
+    QueryOrderHash:
+      type: object
+      description: Advanced ordering configuration.
+      properties:
+        by:
+          type: string
+          description: Field to order by. Meta fields $record_id, $created_at, $updated_at are supported.
+        order:
+          type: string
+          enum: [asc, desc]
+        case_sensitive:
+          type: boolean
+      additionalProperties: true
+
+    QueryRecordsRequest:
+      type: object
+      description: |
+        Payload to query records. The `where` clause supports operators
+        $eq, $ne, $gte, $gt, $lte, $lt, $in, and $starts_with, and the
+        compound operator $and (with implicit-AND short-hand).
+      properties:
+        select:
+          type: array
+          description: List of columns to return.
+          items:
+            type: string
+        where:
+          type: object
+          description: Filter conditions. See documentation for operator syntax.
+          additionalProperties: true
+        order:
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/QueryOrderHash"
+          description: Field to order by, or hash for advanced ordering.
+        timezone_offset_secs:
+          type: integer
+          description: Time zone offset (seconds). Required when comparing a date-time field to a date value.
+        limit:
+          type: integer
+          maximum: 200
+          description: Maximum number of records to return per page.
+        continuation_token:
+          type: string
+          description: Next-page token from the previous response.
+      additionalProperties: true
+
+    QueryRecordsResponse:
+      type: object
+      description: Records query result.
+      properties:
+        schema:
+          type: array
+          description: Two-element array of schema metadata. The first element lists metafields ($record_id, $created_at, $updated_at) and the second lists the queried fields with their ids.
+          items:
+            type: array
+            items:
+              type: object
+              additionalProperties: true
+        data:
+          type: array
+          description: Array of records. Each record is a two-element array of metafield values and field values, in the same order as `schema`.
+          items:
+            type: array
+            items:
+              type: array
+              items: {}
+        count:
+          type: integer
+        limit:
+          type: integer
+      additionalProperties: true
+
+    CreateRecordRequest:
+      type: object
+      required: [document]
+      description: Payload to create a record. Fields may be specified by name or by their dollar-escaped UUID.
+      properties:
+        document:
+          type: object
+          description: Map of field name (or $UUID) to value.
+          additionalProperties: true
+
+    UpdateRecordRequest:
+      type: object
+      required: [document]
+      description: Payload to update a record. Only the fields supplied are changed.
+      properties:
+        document:
+          type: object
+          description: Map of field name (or $UUID) to value.
+          additionalProperties: true
+
+    RecordDocumentEntry:
+      type: object
+      description: One entry in the returned record document.
+      properties:
+        field_id:
+          type: string
+        field_name:
+          type: string
+        value: {}
+      additionalProperties: true
+
+    Record:
+      type: object
+      description: A data table record.
+      properties:
+        record_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        document:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecordDocumentEntry"
+      additionalProperties: true
+
+    RecordEnvelope:
+      type: object
+      description: Wrapper for a single record response.
+      properties:
+        data:
+          $ref: "#/components/schemas/Record"
+      additionalProperties: true
+
+    FileUploadLinkResponse:
+      type: object
+      description: File upload link response.
+      properties:
+        data:
+          type: object
+          properties:
+            upload_id:
+              type: string
+              description: ID to reference in subsequent create or update record calls.
+            url:
+              type: string
+              format: uri
+              description: Pre-signed upload URL.
+          additionalProperties: true
+      additionalProperties: true
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Token

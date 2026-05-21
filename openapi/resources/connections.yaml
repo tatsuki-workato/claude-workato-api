@@ -1,0 +1,355 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Connections
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: connections
+    description: Manage Workato connections.
+paths:
+  /api/connections:
+    get:
+      tags: [connections]
+      summary: List connections
+      description: Returns all connections and associated data for the authenticated Workato user.
+      operationId: listConnections
+      parameters:
+        - in: query
+          name: folder_id
+          schema:
+            type: string
+          description: Folder ID of the connection.
+        - in: query
+          name: parent_id
+          schema:
+            type: string
+          description: Parent ID of the connection. Connection must be of the same provider.
+        - in: query
+          name: project_id
+          schema:
+            type: string
+          description: The ID of the project containing the connection.
+        - in: query
+          name: external_id
+          schema:
+            type: string
+          description: External identifier usually given to the user who owns the connection.
+        - in: query
+          name: include_runtime_connections
+          schema:
+            type: string
+          description: When "true" is supplied, all runtime user connections are also returned.
+        - in: query
+          name: "includes[]"
+          schema:
+            type: array
+            items:
+              type: string
+          description: Additional fields to include in the response. Accepts `tags`.
+        - in: query
+          name: updated_after
+          schema:
+            type: string
+            format: date-time
+          description: Filter to include only connections updated after the given ISO 8601 timestamp.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Connection"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [connections]
+      summary: Create a connection
+      description: Create a new connection. Supports creating a shell connection or a connection with credentials.
+      operationId: createConnection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionCreateRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionMutationResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/connections/{connection_id}:
+    put:
+      tags: [connections]
+      summary: Update a connection
+      description: Updates a connection in a non-embedded workspace.
+      operationId: updateConnection
+      parameters:
+        - in: path
+          name: connection_id
+          required: true
+          schema:
+            type: string
+          description: The ID of the connection.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionUpdateRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionMutationResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [connections]
+      summary: Delete a connection
+      description: Deletes a connection in a non-embedded workspace. Active and disconnected connections may be deleted.
+      operationId: deleteConnection
+      parameters:
+        - in: path
+          name: connection_id
+          required: true
+          schema:
+            type: string
+          description: The ID of the connection.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionStatusResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/connections/{connection_id}/disconnect:
+    post:
+      tags: [connections]
+      summary: Disconnect a connection
+      description: Disconnects an active connection in a non-embedded workspace. If already disconnected, no action is taken.
+      operationId: disconnectConnection
+      parameters:
+        - in: path
+          name: connection_id
+          required: true
+          schema:
+            type: string
+          description: The ID of the connection.
+        - in: query
+          name: force
+          schema:
+            type: boolean
+            default: false
+          description: When true, forcefully disconnects an active connection used by active recipes.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force:
+                  type: boolean
+                  description: When true, forcefully disconnects an active connection used by active recipes.
+              additionalProperties: true
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionStatusResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+components:
+  schemas:
+    Connection:
+      type: object
+      properties:
+        id:
+          type: integer
+        application:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        authorized_at:
+          type: string
+          format: date-time
+          nullable: true
+        authorization_status:
+          type: string
+        authorization_error:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        external_id:
+          type: string
+          nullable: true
+        folder_id:
+          type: integer
+          nullable: true
+        connection_lost_at:
+          type: string
+          format: date-time
+          nullable: true
+        connection_lost_reason:
+          type: string
+          nullable: true
+        parent_id:
+          type: integer
+          nullable: true
+        project_id:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          nullable: true
+          items:
+            type: string
+      additionalProperties: true
+    ConnectionCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the connection.
+        provider:
+          type: string
+          description: The application type of the connection.
+        parent_id:
+          type: string
+          description: The ID of the parent connection (must be the same provider type).
+        folder_id:
+          type: string
+          description: The ID of the project or folder containing the connection. Required starting May 7, 2026.
+        external_id:
+          type: string
+          description: External ID assigned to the connection.
+        shell_connection:
+          type: boolean
+          default: false
+          description: When true, credentials are passed but the connection isn't tested or established.
+        input:
+          type: object
+          description: Connection parameters (provider-specific).
+          additionalProperties: true
+      additionalProperties: true
+    ConnectionUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        provider:
+          type: string
+        parent_id:
+          type: string
+        folder_id:
+          type: string
+        external_id:
+          type: string
+        shell_connection:
+          type: boolean
+        input:
+          type: object
+          additionalProperties: true
+      additionalProperties: true
+    ConnectionMutationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        provider:
+          type: string
+        authorized_at:
+          type: string
+          format: date-time
+          nullable: true
+        authorization_status:
+          type: string
+        authorization_error:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        external_id:
+          type: string
+          nullable: true
+        folder_id:
+          type: integer
+          nullable: true
+        parent_id:
+          type: integer
+          nullable: true
+      additionalProperties: true
+    ConnectionStatusResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        status:
+          type: string
+          description: Resulting connection state (for example `disconnected` or `deleted`).
+        message:
+          type: string
+      additionalProperties: true

@@ -1,0 +1,548 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Recipe Lifecycle Management
+  version: "1.0.0"
+  description: |
+    Endpoints for managing export manifests and exporting/importing/downloading
+    packages of recipes and related assets between Workato workspaces.
+
+servers:
+  - url: https://www.workato.com
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: recipe-lifecycle-management
+    description: Export manifests and package import/export/download.
+
+paths:
+  /api/export_manifests/folder_assets:
+    get:
+      tags: [recipe-lifecycle-management]
+      summary: View assets in a folder
+      description: View assets contained in a folder. Useful before creating or updating an export manifest.
+      operationId: listFolderAssets
+      parameters:
+        - in: query
+          name: folder_id
+          required: false
+          schema:
+            type: integer
+          description: ID of the folder. Defaults to the root folder.
+        - in: query
+          name: include_test_cases
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Currently not supported; test cases are not included.
+        - in: query
+          name: include_data
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Includes data from the list of assets.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FolderAssetsResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/export_manifests:
+    post:
+      tags: [recipe-lifecycle-management]
+      summary: Create an export manifest
+      description: Create an export manifest describing the assets to export. Optionally auto-generate the asset list from a folder.
+      operationId: createExportManifest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportManifestCreateRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportManifestResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/export_manifests/{id}:
+    get:
+      tags: [recipe-lifecycle-management]
+      summary: View an export manifest
+      description: Retrieve a single export manifest by ID.
+      operationId: getExportManifest
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Export manifest ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportManifestResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+    put:
+      tags: [recipe-lifecycle-management]
+      summary: Update an export manifest
+      description: Update an export manifest's name, assets, or auto-generation settings.
+      operationId: updateExportManifest
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Export manifest ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportManifestUpdateRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportManifestResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+    delete:
+      tags: [recipe-lifecycle-management]
+      summary: Delete an export manifest
+      description: Delete an export manifest.
+      operationId: deleteExportManifest
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Export manifest ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportManifestDeleteResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/packages/export/{manifest_id}:
+    post:
+      tags: [recipe-lifecycle-management]
+      summary: Export a package based on a manifest
+      description: |
+        Export a package using the specified export manifest. Asynchronous; poll
+        the Get package by ID endpoint to retrieve the download URL when complete.
+      operationId: exportPackage
+      parameters:
+        - in: path
+          name: manifest_id
+          required: true
+          schema:
+            type: string
+          description: Export manifest ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Package"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/packages/import/{folder_id}:
+    post:
+      tags: [recipe-lifecycle-management]
+      summary: Import a package into a folder
+      description: |
+        Import a package (zip file) into a folder. The request body must be an
+        application/octet-stream containing the package zip. Asynchronous; poll
+        the Get package by ID endpoint for status. Rate limited to 500 requests
+        per hour per user ID.
+      operationId: importPackage
+      parameters:
+        - in: path
+          name: folder_id
+          required: true
+          schema:
+            type: string
+          description: Destination folder ID.
+        - in: query
+          name: restart_recipes
+          required: false
+          schema:
+            type: boolean
+          description: Must be true to allow restarting running recipes during import. Otherwise import fails when running recipes exist.
+        - in: query
+          name: include_tags
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Preserve tags assigned to assets during import.
+        - in: query
+          name: folder_id_for_home_assets
+          required: false
+          schema:
+            type: string
+          description: ID of a folder to store home assets in instead of the root. Required in certain home-assets cases.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              description: Package zip file content.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Package"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/packages/{id}:
+    get:
+      tags: [recipe-lifecycle-management]
+      summary: Get package by ID
+      description: Returns details of an imported or exported package, including status and download URL when available.
+      operationId: getPackage
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Package ID.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Package"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/packages/{id}/download:
+    get:
+      tags: [recipe-lifecycle-management]
+      summary: Download a package
+      description: |
+        Downloads a package. The endpoint responds with a redirect to the package
+        zip contents. Returns 404 if the package is missing or empty.
+      operationId: downloadPackage
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Package ID.
+      responses:
+        "302":
+          description: Redirect to the package content (zip file).
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+              description: URL of the package zip content.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    AssetType:
+      type: string
+      enum:
+        - recipe
+        - connection
+        - lookup_table
+        - workato_db_table
+        - account_property
+        - project_property
+        - workato_schema
+        - workato_template
+        - lcap_app
+        - lcap_page
+        - custom_adapter
+        - topic
+        - api_group
+        - api_endpoint
+
+    Asset:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/AssetType"
+        version:
+          type: integer
+        folder:
+          type: string
+        absolute_path:
+          type: string
+        root_folder:
+          type: boolean
+        unreachable:
+          type: boolean
+        zip_name:
+          type: string
+        checked:
+          type: boolean
+        status:
+          type: string
+          description: Asset state in the manifest. e.g. added, updated, no change.
+      additionalProperties: true
+
+    FolderAssetsResponse:
+      type: object
+      properties:
+        result:
+          type: object
+          properties:
+            assets:
+              type: array
+              items:
+                $ref: "#/components/schemas/Asset"
+          additionalProperties: true
+
+    ExportManifestBody:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the manifest.
+        assets:
+          type: array
+          description: Dependent assets to include in the manifest.
+          items:
+            $ref: "#/components/schemas/Asset"
+        folder_id:
+          type: integer
+          description: ID of the folder containing the asset. Defaults to root folder.
+        include_test_cases:
+          type: boolean
+          default: false
+          description: Whether the manifest includes test cases.
+        auto_generate_assets:
+          type: boolean
+          default: false
+          description: Auto-generate assets from a folder.
+        include_data:
+          type: boolean
+          default: false
+          description: Include data when auto-generating assets.
+        include_tags:
+          type: boolean
+          default: false
+          description: Include tags assigned to assets in the export manifest.
+        auto_run:
+          type: boolean
+          description: Automatically generate the package after creating the manifest.
+      additionalProperties: true
+
+    ExportManifestCreateRequest:
+      type: object
+      required: [export_manifest]
+      properties:
+        export_manifest:
+          allOf:
+            - $ref: "#/components/schemas/ExportManifestBody"
+            - type: object
+              required: [name]
+
+    ExportManifestUpdateRequest:
+      type: object
+      required: [export_manifest]
+      properties:
+        export_manifest:
+          $ref: "#/components/schemas/ExportManifestBody"
+
+    ExportManifest:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        last_exported_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+        project_path:
+          type: string
+        status:
+          type: string
+          enum: [working, archived]
+          description: working = Active, archived = Deleted.
+      additionalProperties: true
+
+    ExportManifestResponse:
+      type: object
+      properties:
+        result:
+          $ref: "#/components/schemas/ExportManifest"
+
+    ExportManifestDeleteResponse:
+      type: object
+      properties:
+        result:
+          type: object
+          properties:
+            success:
+              type: boolean
+            status:
+              type: string
+          additionalProperties: true
+
+    RecipeImportResult:
+      type: string
+      description: Result of importing a single recipe.
+      enum:
+        - no_update_or_updated_without_restart
+        - not_found
+        - stop_failed
+        - stopped
+        - restart_failed
+        - restarted
+
+    RecipeImportStatus:
+      type: object
+      properties:
+        id:
+          type: integer
+        import_result:
+          $ref: "#/components/schemas/RecipeImportResult"
+
+    Package:
+      type: object
+      properties:
+        id:
+          type: integer
+        operation_type:
+          type: string
+          enum: [export, import]
+        status:
+          type: string
+          enum: [in_progress, completed, failed]
+        include_tags:
+          type: boolean
+        export_manifest_id:
+          type: integer
+          nullable: true
+        download_url:
+          type: string
+          format: uri
+          nullable: true
+        error:
+          type: string
+        recipe_status:
+          type: array
+          description: For imports, status of each affected recipe.
+          items:
+            $ref: "#/components/schemas/RecipeImportStatus"
+      additionalProperties: true

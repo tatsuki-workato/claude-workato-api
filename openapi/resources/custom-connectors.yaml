@@ -1,0 +1,386 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Custom connectors
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: custom-connectors
+    description: Manage Workato custom connectors and generate Workato schema from samples.
+paths:
+  /api/sdk/generate_schema/json:
+    post:
+      tags: [custom-connectors]
+      summary: Generate schema from JSON
+      description: Generates Workato schema from a stringified JSON sample.
+      operationId: generateSchemaFromJson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sample:
+                  type: string
+                  description: Stringified JSON of the sample document to parse.
+              additionalProperties: true
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SchemaField"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/sdk/generate_schema/csv:
+    post:
+      tags: [custom-connectors]
+      summary: Generate schema from CSV
+      description: Generates Workato schema from a stringified CSV sample.
+      operationId: generateSchemaFromCsv
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sample:
+                  type: string
+                  description: Stringified CSV of the sample document to parse.
+                col_sep:
+                  type: string
+                  description: Column delimiter for the CSV sample.
+                  enum: [comma, semicolon, space, tab, colon, pipe]
+              additionalProperties: true
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SchemaField"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/custom_connectors/search:
+    get:
+      tags: [custom-connectors]
+      summary: Search custom connectors
+      description: Search for a custom connector in your workspace by title. Returns only the ten most recently released versions.
+      operationId: searchCustomConnectors
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  description: Case-sensitive title of the custom connector. Partial matches are returned.
+              additionalProperties: true
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomConnector"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/custom_connectors/{id}/code:
+    get:
+      tags: [custom-connectors]
+      summary: Get custom connector code
+      description: Fetches the Ruby source code for a custom connector.
+      operationId: getCustomConnectorCode
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: The ID of the custom connector.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        description: Stringified Ruby source code for the custom connector.
+                    additionalProperties: true
+                additionalProperties: true
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/custom_connectors:
+    post:
+      tags: [custom-connectors]
+      summary: Create custom connector
+      description: Creates a custom connector in your workspace.
+      operationId: createCustomConnector
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomConnectorWriteRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomConnector"
+        "400":
+          description: Bad request (for example syntax, semantic, or logical errors in the connector code).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/custom_connectors/{id}:
+    put:
+      tags: [custom-connectors]
+      summary: Update custom connector
+      description: Updates a custom connector in your workspace.
+      operationId: updateCustomConnector
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: The ID of the custom connector.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomConnectorWriteRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomConnector"
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/custom_connectors/{id}/release:
+    post:
+      tags: [custom-connectors]
+      summary: Release custom connector
+      description: Releases the latest version of a custom connector. After release the version is used in all future jobs.
+      operationId: releaseCustomConnector
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: The ID of the custom connector.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomConnector"
+        "400":
+          description: Bad request (for example code errors or release already at the latest version).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/custom_connectors/{id}/share:
+    post:
+      tags: [custom-connectors]
+      summary: Share custom connector
+      description: Shares the most recently released version of a custom connector. Workspaces that installed the connector receive an update notification.
+      operationId: shareCustomConnector
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: The ID of the custom connector.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomConnector"
+        "400":
+          description: Bad request (for example no released version, or already shared).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+components:
+  schemas:
+    SchemaField:
+      type: object
+      properties:
+        control_type:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+        name:
+          type: string
+      additionalProperties: true
+    CustomConnectorReleasedVersion:
+      type: object
+      properties:
+        version:
+          type: integer
+        version_note:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        released_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+    CustomConnector:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        title:
+          type: string
+        logo:
+          type: string
+          description: Base64-encoded logo image.
+        latest_version:
+          type: integer
+        latest_version_note:
+          type: string
+          nullable: true
+        latest_released_version:
+          type: integer
+          nullable: true
+        latest_released_version_note:
+          type: string
+          nullable: true
+        latest_shared_version:
+          type: integer
+          nullable: true
+        latest_shared_version_note:
+          type: string
+          nullable: true
+        oem_shared_version:
+          type: integer
+          nullable: true
+        oem_shared_at:
+          type: string
+          format: date-time
+          nullable: true
+        released_versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomConnectorReleasedVersion"
+      additionalProperties: true
+    CustomConnectorWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Title of the custom connector.
+        logo:
+          type: string
+          description: Base64-encoded logo.
+        description:
+          type: string
+          description: Description of the custom connector. Markdown allowed.
+        note:
+          type: string
+          description: Notes for this version of the connector.
+        code:
+          type: string
+          description: Stringified Ruby code for the connector. Limited to 10MB.
+      additionalProperties: true

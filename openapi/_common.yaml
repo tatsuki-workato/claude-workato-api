@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Common components
+  description: |
+    Shared components (security schemes, servers, common schemas, parameters, responses)
+    referenced by per-resource OpenAPI files in this directory.
+
+    All resource specs in `./resources/*.yaml` re-use the components defined here.
+  version: "1.0.0"
+
+servers:
+  - url: https://www.workato.com
+    description: US data center (default)
+  - url: https://app.eu.workato.com
+    description: EU data center
+  - url: https://app.jp.workato.com
+    description: JP data center
+  - url: https://app.sg.workato.com
+    description: SG data center
+  - url: https://app.au.workato.com
+    description: AU data center
+  - url: https://app.il.workato.com
+    description: IL data center
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Token
+      description: |
+        Workato API Client token. Pass as `Authorization: Bearer <api_token>`.
+        Tokens are issued per API client and gated by the assigned client role privileges.
+
+  parameters:
+    PerPage:
+      in: query
+      name: per_page
+      schema:
+        type: integer
+        default: 100
+        maximum: 100
+      description: Page size. Defaults to 100. Maximum 100.
+    Page:
+      in: query
+      name: page
+      schema:
+        type: integer
+        default: 1
+      description: Page number (1-indexed).
+
+  schemas:
+    ErrorResponse:
+      type: object
+      description: Standard error response body returned by the Workato API.
+      properties:
+        id:
+          type: string
+          description: Unique error identifier.
+        message:
+          type: string
+          description: Human-readable error message.
+        errors:
+          type: array
+          description: Per-field validation errors (when applicable).
+          items:
+            type: object
+            additionalProperties: true
+      additionalProperties: true
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid Bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: API client lacks the required privilege for this endpoint.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UnprocessableEntity:
+      description: Validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TooManyRequests:
+      description: Rate limit exceeded.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+security:
+  - BearerAuth: []

@@ -1,0 +1,327 @@
+openapi: 3.0.3
+info:
+  title: Workato API - API Client APIs
+  description: |
+    Endpoints to programmatically manage Workato Developer API clients and
+    Developer API client roles. Useful for onboarding teams and rotating tokens.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: api-client-apis
+    description: Manage Developer API clients and client roles.
+paths:
+  /api/developer_api_clients:
+    get:
+      tags: [api-client-apis]
+      summary: List Developer API clients
+      description: List all Developer API clients in the workspace.
+      operationId: list-developer-api-clients
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+        - $ref: "../_common.yaml#/components/parameters/Page"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperApiClientListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [api-client-apis]
+      summary: Create a Developer API client
+      description: Create a new Developer API client. The response includes the API token (view-once).
+      operationId: create-developer-api-client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeveloperApiClientCreateRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperApiClientWithTokenResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/developer_api_clients/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID of the API client.
+    get:
+      tags: [api-client-apis]
+      summary: Get a Developer API client by ID
+      description: Retrieve a specific Developer API client by its ID.
+      operationId: get-developer-api-client-by-id
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperApiClientDetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [api-client-apis]
+      summary: Update a Developer API client
+      description: Update the configuration of a Developer API client.
+      operationId: update-developer-api-client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeveloperApiClientCreateRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperApiClientDetailResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [api-client-apis]
+      summary: Delete a Developer API client
+      description: Delete a Developer API client. All requests using its token will be rejected.
+      operationId: delete-developer-api-client
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    example: success
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/developer_api_clients/{id}/regenerate:
+    post:
+      tags: [api-client-apis]
+      summary: Regenerate a Developer API client token
+      description: Regenerate the API token for an API client. The previous token is invalidated.
+      operationId: regenerate-developer-api-client-token
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID of the API client.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperApiClientWithTokenResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/developer_api_client_roles:
+    get:
+      tags: [api-client-apis]
+      summary: List Developer API client roles
+      description: List all Developer API client roles in the workspace.
+      operationId: list-developer-api-client-roles
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+        - $ref: "../_common.yaml#/components/parameters/Page"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperApiClientRoleListResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    DeveloperApiClient:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        api_privilege_group_id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        all_folders:
+          type: boolean
+        folder_ids:
+          type: array
+          items:
+            type: integer
+        environment_name:
+          type: string
+        environment_id:
+          type: integer
+        ip_allow_list:
+          type: string
+          description: Comma-separated list of allowed IPs/CIDRs.
+        token:
+          type: object
+          properties:
+            updated_at:
+              type: string
+              format: date-time
+            value:
+              type: string
+              description: API token (only returned on create or regenerate).
+
+    DeveloperApiClientListResponse:
+      type: object
+      properties:
+        result:
+          type: object
+          properties:
+            count:
+              type: integer
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/DeveloperApiClient"
+
+    DeveloperApiClientDetailResponse:
+      type: object
+      properties:
+        result:
+          allOf:
+            - $ref: "#/components/schemas/DeveloperApiClient"
+            - type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    name:
+                      type: string
+
+    DeveloperApiClientWithTokenResponse:
+      type: object
+      properties:
+        result:
+          $ref: "#/components/schemas/DeveloperApiClient"
+
+    DeveloperApiClientCreateRequest:
+      type: object
+      required: [all_folders]
+      properties:
+        name:
+          type: string
+          description: Name of the API client.
+        api_privilege_group_id:
+          type: integer
+          description: API client role ID.
+        all_folders:
+          type: boolean
+          description: Whether the API client has access to all folders.
+        folder_ids:
+          type: array
+          items:
+            type: integer
+          description: Array of folder IDs. Required when all_folders is false.
+        environment_name:
+          type: string
+          description: Environment name. Required when workspace has environments enabled.
+        ip_allow_list:
+          type: string
+          description: Comma-separated allowed IPs. Defaults to all IPs if unspecified.
+
+    DeveloperApiClientRole:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    DeveloperApiClientRoleListResponse:
+      type: object
+      properties:
+        result:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/DeveloperApiClientRole"
+            count:
+              type: integer
+            page:
+              type: integer
+            per_page:
+              type: integer

@@ -1,0 +1,146 @@
+openapi: 3.0.3
+info:
+  title: Workato API
+  description: |
+    Aggregated index of Workato API resources, generated from the official HTML
+    documentation under `../workato_api_docs/`.
+
+    Each resource is defined in its own file under `./resources/`. This index
+    lists them by tag for navigation and tooling consumption — it does NOT
+    inline path operations (use the per-resource files for those).
+
+    Shared components (security schemes, common parameters, common error
+    responses, base servers) live in `./_common.yaml`. Per-resource files
+    reference them via `$ref: "../_common.yaml#/components/..."`.
+  version: "1.0.0"
+
+servers:
+  - url: https://www.workato.com
+    description: US data center (default)
+  - url: https://app.eu.workato.com
+    description: EU data center
+  - url: https://app.jp.workato.com
+    description: JP data center
+  - url: https://app.sg.workato.com
+    description: SG data center
+  - url: https://app.au.workato.com
+    description: AU data center
+  - url: https://app.il.workato.com
+    description: IL data center
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: users
+    description: Workspace details.
+    externalDocs: {url: ./resources/users.yaml}
+  - name: limits
+    description: Rate limits reference (informational, no endpoints).
+    externalDocs: {url: ./resources/limits.yaml}
+  - name: account-properties
+    description: Account-scoped key/value properties.
+    externalDocs: {url: ./resources/account-properties.yaml}
+  - name: project-properties
+    description: Project-scoped key/value properties.
+    externalDocs: {url: ./resources/project-properties.yaml}
+  - name: github-secret-scanning
+    description: GitHub secret scanning integration (informational).
+    externalDocs: {url: ./resources/github-secret-scanning.yaml}
+  - name: tag-assignments
+    description: Bulk-assign tags to resources.
+    externalDocs: {url: ./resources/tag-assignments.yaml}
+  - name: custom-oauth-profiles
+    description: Custom OAuth2 profiles for connections.
+    externalDocs: {url: ./resources/custom-oauth-profiles.yaml}
+  - name: roles
+    description: Legacy collaborator roles.
+    externalDocs: {url: ./resources/roles.yaml}
+  - name: environment-roles
+    description: Environment-scoped collaborator roles.
+    externalDocs: {url: ./resources/environment-roles.yaml}
+  - name: project-roles
+    description: Project-scoped collaborator roles.
+    externalDocs: {url: ./resources/project-roles.yaml}
+  - name: project-grants
+    description: Project access grants for collaborators.
+    externalDocs: {url: ./resources/project-grants.yaml}
+  - name: api-clients
+    description: API client management (workspace admin, informational).
+    externalDocs: {url: ./resources/api-clients.yaml}
+  - name: api-client-apis
+    description: Developer API clients and roles.
+    externalDocs: {url: ./resources/api-client-apis.yaml}
+  - name: api-connectors
+    description: Connector catalog metadata.
+    externalDocs: {url: ./resources/api-connectors.yaml}
+  - name: api-platform
+    description: API platform — collections, endpoints, access profiles, portals, certificates.
+    externalDocs: {url: ./resources/api-platform.yaml}
+  - name: recipes
+    description: Recipe CRUD, run/stop, versioning.
+    externalDocs: {url: ./resources/recipes.yaml}
+  - name: jobs
+    description: Job listing, resume, repeat.
+    externalDocs: {url: ./resources/jobs.yaml}
+  - name: recipe-lifecycle-management
+    description: Export/import manifests and packages for recipe lifecycle.
+    externalDocs: {url: ./resources/recipe-lifecycle-management.yaml}
+  - name: test-automation
+    description: Recipe test cases and runs.
+    externalDocs: {url: ./resources/test-automation.yaml}
+  - name: connections
+    description: Connection CRUD and disconnect.
+    externalDocs: {url: ./resources/connections.yaml}
+  - name: custom-connectors
+    description: Custom (SDK) connectors — code, release, share.
+    externalDocs: {url: ./resources/custom-connectors.yaml}
+  - name: data-tables
+    description: Data tables (UUID-keyed) and record manipulation.
+    externalDocs: {url: ./resources/data-tables.yaml}
+  - name: lookup-tables
+    description: Legacy lookup tables and rows.
+    externalDocs: {url: ./resources/lookup-tables.yaml}
+  - name: folders
+    description: Folder hierarchy under projects.
+    externalDocs: {url: ./resources/folders.yaml}
+  - name: projects
+    description: Project build/deploy lifecycle.
+    externalDocs: {url: ./resources/projects.yaml}
+  - name: team
+    description: Workspace collaborators and privileges.
+    externalDocs: {url: ./resources/team.yaml}
+  - name: collaborator-groups
+    description: Groups of collaborators and project grants.
+    externalDocs: {url: ./resources/collaborator-groups.yaml}
+  - name: environment-management
+    description: Cross-environment management (secrets cache, activity logs, tags).
+    externalDocs: {url: ./resources/environment-management.yaml}
+  - name: workato-identity-iam
+    description: Workato Identity (IAM) users, groups, SCIM.
+    externalDocs: {url: ./resources/workato-identity-iam.yaml}
+  - name: role-migration
+    description: Migrate legacy roles to environment/project roles.
+    externalDocs: {url: ./resources/role-migration.yaml}
+  - name: mcp-servers
+    description: MCP server management for Agent Studio.
+    externalDocs: {url: ./resources/mcp-servers.yaml}
+  - name: agent-studio
+    description: Agent Studio — agents, genies, skills, knowledge bases.
+    externalDocs: {url: ./resources/agent-studio.yaml}
+  - name: event-streams
+    description: Event streams (event-driven triggers/sinks).
+    externalDocs: {url: ./resources/event-streams.yaml}
+  - name: on-prem
+    description: On-prem agent (OPA) management.
+    externalDocs: {url: ./resources/on-prem.yaml}
+  - name: activity-reference
+    description: Reference enums for activity logs (informational).
+    externalDocs: {url: ./resources/activity-reference.yaml}
+
+paths: {}
+
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: "./_common.yaml#/components/securitySchemes/BearerAuth"

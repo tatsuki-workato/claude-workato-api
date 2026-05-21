@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Developer API rate limits
+  version: "1.0.0"
+  description: |
+    Reference page describing the Workato Developer API rate and payload limits.
+    This document does not define any API endpoints. Workato enforces a 40 second
+    request timeout limit, and per-resource request rate limits (typically
+    60 requests per minute). Customers on Enterprise plans or above can request
+    extensions through their Customer Success Representative.
+
+    Refer to the per-resource OpenAPI specs and to the Workato docs at
+    https://docs.workato.com/workato-api/limits.html for the canonical list of
+    limits per resource.
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: limits
+    description: Workato Developer API rate and payload limits (informational).
+
+paths: {}
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Token

@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Workspace details
+  version: "1.0.0"
+  description: |
+    Workato Developer API for retrieving details about the current workspace.
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: workspace-details
+    description: Retrieve details about the API client's workspace.
+
+paths:
+  /api/users/me:
+    get:
+      tags: [workspace-details]
+      summary: Get workspace details
+      description: Returns details about the workspace associated with the authenticated API client.
+      operationId: get_workspace_details
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Workspace details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Token
+  schemas:
+    Workspace:
+      type: object
+      description: Details of the Workato workspace.
+      properties:
+        id:
+          type: integer
+          description: Unique workspace identifier.
+        name:
+          type: string
+          description: Workspace name.
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the workspace was created.
+        plan_id:
+          type: string
+          description: Subscription plan identifier.
+        current_billing_period_start:
+          type: string
+          format: date-time
+        current_billing_period_end:
+          type: string
+          format: date-time
+        expert:
+          type: boolean
+          description: Whether the workspace owner is a Workato expert.
+        avatar_url:
+          type: string
+          nullable: true
+          description: URL of the workspace avatar/logo.
+        recipes_count:
+          type: integer
+          description: Total number of recipes in the workspace.
+        interested_applications:
+          type: array
+          items:
+            type: string
+        company_name:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        last_seen:
+          type: string
+          format: date-time
+          nullable: true
+        contact_phone:
+          type: string
+          nullable: true
+        contact_email:
+          type: string
+          nullable: true
+        about_me:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          nullable: true
+        active_recipes_count:
+          type: integer
+          description: Number of active recipes.
+        root_folder_id:
+          type: integer
+          description: Identifier of the workspace root folder.
+      additionalProperties: true

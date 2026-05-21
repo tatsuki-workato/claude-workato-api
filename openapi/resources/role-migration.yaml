@@ -1,0 +1,199 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Role migration
+  description: |
+    Endpoints to convert legacy roles into environment and project roles.
+    Alternatively, use the in-app migration wizard.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: role-migration
+    description: Convert legacy system and custom roles into environment and project roles.
+paths:
+  /api/roles_migration/system_roles:
+    post:
+      tags: [role-migration]
+      summary: Migrate system roles
+      description: Converts legacy system roles into environment and project roles.
+      operationId: migrateSystemRoles
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MigrateSystemRolesRequest"
+      responses:
+        "200":
+          description: System roles migrated (or dry-run preview).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrateRolesResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/roles_migration/custom_role:
+    post:
+      tags: [role-migration]
+      summary: Migrate a custom role
+      description: Converts a legacy custom role into an environment role and project role.
+      operationId: migrateCustomRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MigrateCustomRoleRequest"
+      responses:
+        "200":
+          description: Custom role migrated (or dry-run preview).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrateRolesResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    MigrateSystemRolesRequest:
+      type: object
+      properties:
+        dry_run:
+          type: boolean
+          description: When true, returns the migration plan without applying changes. Defaults to false.
+    MigrateCustomRoleRequest:
+      type: object
+      required: [privilege_group_id, environment_role, project_role]
+      properties:
+        privilege_group_id:
+          type: integer
+          description: ID of the legacy role to convert.
+        environment_role:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+            additional_permissions:
+              type: object
+              additionalProperties: true
+        project_role:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+            additional_permissions:
+              type: object
+              additionalProperties: true
+        dry_run:
+          type: boolean
+          description: When true, returns the migration plan without applying changes.
+    RoleConfig:
+      type: object
+      properties:
+        name:
+          type: string
+        config:
+          type: object
+          additionalProperties: true
+    MigrationCollaborator:
+      type: object
+      properties:
+        user_id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              environment:
+                type: string
+              name:
+                type: string
+    MigrationProject:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        environment:
+          type: string
+        collaborators:
+          type: array
+          items:
+            type: object
+            properties:
+              user_id:
+                type: integer
+              email:
+                type: string
+              name:
+                type: string
+              project_role:
+                type: string
+    MigrationModerator:
+      type: object
+      properties:
+        user_id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        environment_role:
+          type: string
+        project_role:
+          type: string
+    MigrateRolesResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            environment_roles:
+              type: array
+              items:
+                $ref: "#/components/schemas/RoleConfig"
+            project_roles:
+              type: array
+              items:
+                $ref: "#/components/schemas/RoleConfig"
+            collaborators:
+              type: array
+              items:
+                $ref: "#/components/schemas/MigrationCollaborator"
+            projects:
+              type: array
+              items:
+                $ref: "#/components/schemas/MigrationProject"
+            moderators:
+              type: array
+              items:
+                $ref: "#/components/schemas/MigrationModerator"
+          additionalProperties: true

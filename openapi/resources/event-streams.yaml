@@ -1,0 +1,260 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Event streams
+  description: |
+    Manage event topics for Workato Event streams. Topics define schemas for
+    real-time events and have a configurable retention period. Maximum payload
+    size is 1 MB.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: event-streams
+    description: Event stream topic management.
+paths:
+  /api/event_streams/topics:
+    get:
+      tags: [event-streams]
+      summary: List topics
+      description: Retrieve a list of event topics with optional filtering, sorting, and schema inclusion.
+      operationId: listEventStreamTopics
+      parameters:
+        - in: query
+          name: name
+          schema:
+            type: string
+          description: Case-sensitive partial title filter.
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: [activity, name, id]
+          description: Sort order. Defaults to id.
+        - in: query
+          name: include_schema
+          schema:
+            type: boolean
+          description: When true, includes topic schema in the response. Defaults to false.
+      responses:
+        "200":
+          description: List of topics.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Topic"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [event-streams]
+      summary: Create a topic
+      description: Create a new event topic.
+      operationId: createEventStreamTopic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TopicCreateRequest"
+      responses:
+        "200":
+          description: Topic created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Topic"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/event_streams/topics/{topic_id}:
+    parameters:
+      - in: path
+        name: topic_id
+        required: true
+        schema:
+          type: integer
+        description: Event topic ID.
+    get:
+      tags: [event-streams]
+      summary: Get topic by ID
+      description: Retrieve an event topic by its ID.
+      operationId: getEventStreamTopic
+      responses:
+        "200":
+          description: Topic detail.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Topic"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    put:
+      tags: [event-streams]
+      summary: Update a topic
+      description: Update an event topic.
+      operationId: updateEventStreamTopic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TopicUpdateRequest"
+      responses:
+        "200":
+          description: Topic updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Topic"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [event-streams]
+      summary: Delete a topic
+      description: Delete an event topic.
+      operationId: deleteEventStreamTopic
+      responses:
+        "200":
+          description: Topic deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/event_streams/topics/{topic_id}/purge:
+    parameters:
+      - in: path
+        name: topic_id
+        required: true
+        schema:
+          type: integer
+        description: Event topic ID to purge.
+    put:
+      tags: [event-streams]
+      summary: Purge a topic
+      description: Erase all messages from the event topic's history and reset topic statistics.
+      operationId: purgeEventStreamTopic
+      responses:
+        "200":
+          description: Topic purged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    TopicSchemaField:
+      type: object
+      properties:
+        control_type:
+          type: string
+        label:
+          type: string
+        name:
+          type: string
+        optional:
+          type: boolean
+        type:
+          type: string
+        parse_output:
+          type: string
+        render_input:
+          type: string
+      additionalProperties: true
+    Topic:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        retention:
+          type: integer
+          description: Retention time in seconds.
+        schema:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicSchemaField"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TopicCreateRequest:
+      type: object
+      required: [name, schema]
+      properties:
+        name:
+          type: string
+        schema:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicSchemaField"
+        retention:
+          type: integer
+          description: Retention time in seconds. Defaults to 604800 (168 hours).
+        description:
+          type: string
+    TopicUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        schema:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicSchemaField"
+        retention:
+          type: integer
+        description:
+          type: string
+    StatusResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            status:
+              type: string

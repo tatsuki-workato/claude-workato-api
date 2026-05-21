@@ -1,0 +1,165 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Legacy Roles
+  version: "1.0.0"
+  description: |
+    Endpoints for managing legacy custom collaborator roles. This is the legacy
+    permissions model; the new model uses environment roles and project roles.
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: roles
+    description: Manage legacy custom collaborator roles. Rate limited to 60 requests per minute.
+
+paths:
+  /api/roles:
+    get:
+      tags: [roles]
+      summary: List custom roles
+      description: Lists all custom legacy roles in the workspace.
+      operationId: list-custom-roles
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Role"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/roles/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: The ID of the custom role.
+    put:
+      tags: [roles]
+      summary: Update a custom role
+      description: Updates the projects (folders) accessible to a custom collaborator role.
+      operationId: update-custom-role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [all_folders]
+              properties:
+                all_folders:
+                  type: string
+                  description: Either "true" or "false". Must be "false" if folder_ids is specified.
+                folder_ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: Array of project (folder) IDs.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/roles/{id}/copy:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: The ID of the custom role to copy.
+    post:
+      tags: [roles]
+      summary: Copy a custom role
+      description: Creates a copy of a custom collaborator role with optionally modified folder access.
+      operationId: copy-custom-role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: Name of the new custom role.
+                folder_ids:
+                  type: array
+                  items:
+                    type: string
+                  description: Array of project (folder) IDs.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    Role:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        inheritable:
+          type: boolean
+        folder_ids:
+          type: array
+          items:
+            oneOf:
+              - type: integer
+              - type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        privileges:
+          type: object
+          description: Map of resource name to array of privilege strings.
+          additionalProperties:
+            type: array
+            items:
+              type: string

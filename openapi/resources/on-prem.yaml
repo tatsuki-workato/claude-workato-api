@@ -1,0 +1,469 @@
+openapi: 3.0.3
+info:
+  title: Workato API - On-premise
+  description: |
+    Manage on-prem groups and on-prem agents used to connect Workato to
+    on-premise systems.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: on-prem
+    description: On-premise groups and agents.
+paths:
+  /api/on_prem_groups:
+    get:
+      tags: [on-prem]
+      summary: List on-prem groups
+      description: List all on-prem groups in your workspace.
+      operationId: listOnPremGroups
+      responses:
+        "200":
+          description: List of on-prem groups.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OnPremGroup"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+    post:
+      tags: [on-prem]
+      summary: Create on-prem group
+      description: Create a new on-prem group.
+      operationId: createOnPremGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnPremGroupCreateRequest"
+      responses:
+        "200":
+          description: On-prem group created.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OnPremGroup"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/on_prem_groups/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: On-prem group ID.
+    get:
+      tags: [on-prem]
+      summary: Get on-prem group details
+      operationId: getOnPremGroup
+      responses:
+        "200":
+          description: On-prem group details.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OnPremGroup"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    put:
+      tags: [on-prem]
+      summary: Update on-prem group
+      operationId: updateOnPremGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnPremGroupUpdateRequest"
+      responses:
+        "200":
+          description: On-prem group updated.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OnPremGroup"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    delete:
+      tags: [on-prem]
+      summary: Delete on-prem group
+      description: Delete an on-prem group and the on-prem agents it contains.
+      operationId: deleteOnPremGroup
+      responses:
+        "200":
+          description: On-prem group deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/on_prem_groups/{id}/status:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: On-prem group ID.
+    get:
+      tags: [on-prem]
+      summary: Get on-prem group status
+      operationId: getOnPremGroupStatus
+      responses:
+        "200":
+          description: On-prem group status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnPremGroupStatus"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/on_prem_agents:
+    get:
+      tags: [on-prem]
+      summary: List on-prem agents
+      operationId: listOnPremAgents
+      responses:
+        "200":
+          description: List of on-prem agents.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OnPremAgent"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+    post:
+      tags: [on-prem]
+      summary: Create on-prem agent
+      operationId: createOnPremAgent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnPremAgentCreateRequest"
+      responses:
+        "200":
+          description: On-prem agent created.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OnPremAgent"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/on_prem_agents/search:
+    get:
+      tags: [on-prem]
+      summary: Search for on-prem agent by common name
+      operationId: searchOnPremAgents
+      parameters:
+        - in: query
+          name: cn
+          schema:
+            type: string
+          description: Common name of the on-prem agent. Omit to return all agents.
+      responses:
+        "200":
+          description: Matching on-prem agents.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OnPremAgent"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+  /api/on_prem_agents/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: On-prem agent ID.
+    get:
+      tags: [on-prem]
+      summary: Get on-prem agent details
+      operationId: getOnPremAgent
+      responses:
+        "200":
+          description: On-prem agent details.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OnPremAgent"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    put:
+      tags: [on-prem]
+      summary: Update on-prem agent
+      operationId: updateOnPremAgent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnPremAgentUpdateRequest"
+      responses:
+        "200":
+          description: On-prem agent updated.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OnPremAgent"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    delete:
+      tags: [on-prem]
+      summary: Delete on-prem agent
+      operationId: deleteOnPremAgent
+      responses:
+        "200":
+          description: On-prem agent deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/on_prem_agents/{id}/status:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: On-prem agent ID.
+    get:
+      tags: [on-prem]
+      summary: Get on-prem agent status
+      operationId: getOnPremAgentStatus
+      responses:
+        "200":
+          description: On-prem agent status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  active:
+                    type: boolean
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/on_prem_agents/{id}/activation_code:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: On-prem agent ID.
+    get:
+      tags: [on-prem]
+      summary: Get on-prem agent activation code
+      operationId: getOnPremAgentActivationCode
+      responses:
+        "200":
+          description: Activation code for the on-prem agent.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    code:
+                      type: string
+                      description: JWT activation code.
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    OnPremGroup:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        in_use:
+          type: boolean
+        use_managed_connection:
+          type: boolean
+        config_version:
+          type: integer
+          nullable: true
+        logs_enabled:
+          type: boolean
+        whitelisted_ips:
+          type: array
+          items:
+            type: string
+    OnPremGroupCreateRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        use_managed_connection:
+          type: boolean
+          description: Defaults to false.
+        settings_attributes:
+          type: object
+          properties:
+            whitelisted_ips:
+              type: array
+              items:
+                type: string
+    OnPremGroupUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        settings_attributes:
+          type: object
+          properties:
+            whitelisted_ips:
+              type: array
+              items:
+                type: string
+    OnPremGroupStatus:
+      type: object
+      properties:
+        agent_count:
+          type: integer
+        active_agent_count:
+          type: integer
+        profiles:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              provider:
+                type: string
+              type:
+                type: string
+              connections:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    name:
+                      type: string
+    OnPremAgent:
+      type: object
+      properties:
+        id:
+          type: integer
+        on_prem_group_id:
+          type: integer
+        name:
+          type: string
+        cn:
+          type: string
+        os:
+          type: string
+        installation_method:
+          type: string
+          nullable: true
+        awaiting_setup:
+          type: boolean
+        enabled:
+          type: boolean
+        last_seen_version:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        state:
+          type: string
+        activated:
+          type: boolean
+    OnPremAgentCreateRequest:
+      type: object
+      required: [name, on_prem_group_id]
+      properties:
+        name:
+          type: string
+        on_prem_group_id:
+          type: integer
+        os:
+          type: string
+        awaiting_setup:
+          type: boolean
+        enabled:
+          type: boolean
+    OnPremAgentUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        os:
+          type: string
+        on_prem_group_id:
+          type: integer
+        enabled:
+          type: boolean
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean

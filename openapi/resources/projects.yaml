@@ -1,0 +1,723 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Projects
+  description: |
+    Endpoints to programmatically manage and deploy Workato projects across
+    environments. Requires the Environments feature. Includes project builds,
+    deployments, and (in private beta) deployment review and approval workflows.
+    Rate limited to 60 requests per minute across all Projects endpoints.
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: projects
+    description: Build, deploy, and review Workato projects.
+paths:
+  /api/projects/{id}/build:
+    post:
+      tags: [projects]
+      summary: Build a project
+      description: |
+        Builds a project. Use the Deploy a project build endpoint to deploy the
+        project to an environment. The id parameter accepts a valid project_id or
+        a folder_id formatted as f{:folder_id} (for example, f660222).
+      operationId: buildProject
+      parameters:
+        - $ref: "#/components/parameters/ProjectOrFolderId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BuildProjectRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectBuild"
+        "400":
+          description: Bad request (e.g., missing required parameter).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/project_builds/{id}:
+    get:
+      tags: [projects]
+      summary: Get a project build
+      description: Retrieves a project build by its unique ID.
+      operationId: getProjectBuild
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: The ID of the project build to retrieve.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectBuild"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/project_builds/{id}/deploy:
+    post:
+      tags: [projects]
+      summary: Deploy a project build
+      description: |
+        Deploys a project build to an environment. Payload fields may also be
+        supplied as query parameters.
+      operationId: deployProjectBuild
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: The ID of the build to deploy.
+        - in: query
+          name: environment_type
+          schema:
+            $ref: "#/components/schemas/EnvironmentType"
+          description: Deployment environment (also accepted in payload).
+        - in: query
+          name: title
+          schema:
+            type: string
+        - in: query
+          name: description
+          schema:
+            type: string
+        - in: query
+          name: include_tags
+          schema:
+            type: boolean
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeployBuildRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "400":
+          description: Bad request (e.g., missing environment_type).
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/projects/{id}/deploy:
+    post:
+      tags: [projects]
+      summary: Deploy a project
+      description: |
+        Builds and deploys a project to an environment in a single call. The id
+        parameter accepts a valid project_id or a folder_id formatted as
+        f{:folder_id}. Payload fields may also be supplied as query parameters.
+      operationId: deployProject
+      parameters:
+        - $ref: "#/components/parameters/ProjectOrFolderId"
+        - in: query
+          name: environment_type
+          schema:
+            $ref: "#/components/schemas/EnvironmentType"
+        - in: query
+          name: title
+          schema:
+            type: string
+        - in: query
+          name: description
+          schema:
+            type: string
+        - in: query
+          name: include_tags
+          schema:
+            type: boolean
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeployProjectRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "400":
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: "../_common.yaml#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments/{id}:
+    get:
+      tags: [projects]
+      summary: Get a deployment
+      description: Retrieves a single deployment by its unique ID.
+      operationId: getDeployment
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments:
+    get:
+      tags: [projects]
+      summary: List deployments
+      description: Retrieves a list of deployments, optionally filtered by project, folder, environment, state, or date range.
+      operationId: listDeployments
+      parameters:
+        - in: query
+          name: project_id
+          schema:
+            type: string
+          description: Only return deployments associated with this project.
+        - in: query
+          name: folder_id
+          schema:
+            type: string
+          description: Folder ID formatted as f{:folder_id} (e.g., f660222).
+        - in: query
+          name: environment_type
+          schema:
+            $ref: "#/components/schemas/EnvironmentType"
+        - in: query
+          name: state
+          schema:
+            type: string
+            enum: [pending, success, failed]
+          description: Filter by deployment state.
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date-time
+          description: ISO 8601 timestamp. Deployments created after this time are included.
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date-time
+          description: ISO 8601 timestamp. Upper bound for deployment creation time.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Deployment"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments/{id}/eligible_reviewers:
+    get:
+      tags: [projects]
+      summary: List eligible reviewers for a deployment
+      description: |
+        Private beta. Retrieves a list of eligible reviewers that can be
+        assigned to review a deployment. Requires the Require review and
+        approval toggle to be enabled.
+      operationId: listEligibleReviewers
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reviewers:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Reviewer"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments/{id}/assign_reviewers:
+    post:
+      tags: [projects]
+      summary: Assign reviewers to a deployment
+      description: |
+        Private beta. Assigns reviewers to a deployment. Can also be used to
+        unassign reviewers by calling again with only the IDs to keep assigned.
+      operationId: assignReviewers
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignReviewersRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reviews:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Review"
+                  authors:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Reviewer"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments/{id}/submit_for_review:
+    post:
+      tags: [projects]
+      summary: Submit a deployment for review
+      description: Private beta. Submits a deployment for review.
+      operationId: submitDeploymentForReview
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessFlag"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments/{id}/approve:
+    post:
+      tags: [projects]
+      summary: Approve a deployment
+      description: Private beta. Approves a deployment with a comment.
+      operationId: approveDeployment
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewCommentRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  review:
+                    $ref: "#/components/schemas/Review"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments/{id}/reject:
+    post:
+      tags: [projects]
+      summary: Reject a deployment
+      description: Private beta. Rejects a deployment with a comment.
+      operationId: rejectDeployment
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewCommentRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  review:
+                    $ref: "#/components/schemas/Review"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments/{id}/reopen:
+    post:
+      tags: [projects]
+      summary: Re-open a deployment for review
+      description: Private beta. Re-opens a previously closed deployment for review.
+      operationId: reopenDeployment
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessFlag"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments/{id}/update_review_comment:
+    post:
+      tags: [projects]
+      summary: Update a deployment review comment
+      description: Private beta. Updates a reviewer's comment for a deployment review.
+      operationId: updateDeploymentReviewComment
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewCommentRequest"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  review:
+                    $ref: "#/components/schemas/Review"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+  /api/deployments/{id}/deploy:
+    post:
+      tags: [projects]
+      summary: Deploy an approved deployment
+      description: Private beta. Deploys an approved deployment to its target environment.
+      operationId: deployApprovedDeployment
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                include_tags:
+                  type: boolean
+                  description: Whether the deployment should include tags.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+components:
+  parameters:
+    ProjectOrFolderId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+      description: A valid project_id, or a folder_id formatted as f{:folder_id} (e.g., f660222).
+    DeploymentId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+      description: The unique identifier of the deployment.
+  schemas:
+    EnvironmentType:
+      type: string
+      enum: [sandbox, test, stage, uat, preprod, prod]
+      description: Deployment environment type.
+    BuildProjectRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          description: A brief description of the build.
+        include_test_cases:
+          type: boolean
+          description: Whether to include test cases in the build.
+        include_tags:
+          type: boolean
+          default: false
+          description: Whether to include tags assigned to assets in the build.
+    ProjectBuild:
+      type: object
+      properties:
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        description:
+          type: string
+          nullable: true
+        include_test_cases:
+          type: boolean
+          nullable: true
+        project_build_id:
+          type: integer
+        project_id:
+          type: string
+        state:
+          type: string
+        performed_by_name:
+          type: string
+        download_url:
+          type: string
+          nullable: true
+      additionalProperties: true
+    DeployBuildRequest:
+      type: object
+      required: [environment_type]
+      properties:
+        environment_type:
+          $ref: "#/components/schemas/EnvironmentType"
+        title:
+          type: string
+        description:
+          type: string
+        include_tags:
+          type: boolean
+          default: false
+    DeployProjectRequest:
+      type: object
+      required: [environment_type]
+      properties:
+        environment_type:
+          $ref: "#/components/schemas/EnvironmentType"
+        title:
+          type: string
+        description:
+          type: string
+        include_tags:
+          type: boolean
+          default: false
+    DeploymentAsset:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        type:
+          type: string
+          description: Asset type, such as connection or recipe.
+        state:
+          type: string
+          description: Asset state in the target environment (e.g., new, updated, deleted).
+        folder:
+          type: string
+      additionalProperties: true
+    Review:
+      type: object
+      properties:
+        deployment_id:
+          type: integer
+        reviewer_id:
+          type: integer
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        comment:
+          type: string
+          nullable: true
+        reviewer_name:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+    Reviewer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        avatar_url:
+          type: string
+      additionalProperties: true
+    Deployment:
+      type: object
+      properties:
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        title:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        project_build_id:
+          type: integer
+        environment_type:
+          type: string
+        project_id:
+          type: string
+        state:
+          type: string
+        detailed_state:
+          type: string
+        performed_by_name:
+          type: string
+        assets:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/DeploymentAsset"
+        review_state:
+          type: string
+          description: Review state. Possible values include pending_review, review_approved, review_rejected.
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/Review"
+      additionalProperties: true
+    AssignReviewersRequest:
+      type: object
+      required: [reviewer_ids]
+      properties:
+        reviewer_ids:
+          type: array
+          items:
+            type: string
+          description: User IDs of reviewers to assign.
+    ReviewCommentRequest:
+      type: object
+      required: [comment]
+      properties:
+        comment:
+          type: string
+          description: Reviewer comment.
+    SuccessFlag:
+      type: object
+      properties:
+        success:
+          type: boolean
+      additionalProperties: true

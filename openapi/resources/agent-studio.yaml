@@ -1,0 +1,943 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Agent Studio
+  description: |
+    Manage Agent Studio resources: genies (AI agents), knowledge bases,
+    and skills (recipes converted into agent capabilities).
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: agent-studio-genies
+    description: Genies (AI agents) management.
+  - name: agent-studio-knowledge-bases
+    description: Knowledge base management.
+  - name: agent-studio-skills
+    description: Skill (recipe-backed agent capability) management.
+paths:
+  /api/agentic/genies:
+    get:
+      tags: [agent-studio-genies]
+      summary: List genies
+      operationId: listGenies
+      parameters:
+        - in: query
+          name: folder_id
+          schema:
+            type: string
+        - in: query
+          name: project_id
+          schema:
+            type: string
+        - in: query
+          name: state
+          schema:
+            type: string
+          description: For example active or inactive.
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: List of genies.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Genie"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [agent-studio-genies]
+      summary: Create a genie
+      operationId: createGenie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenieCreateRequest"
+      responses:
+        "200":
+          description: Genie created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/agentic/genies/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: Genie ID.
+    get:
+      tags: [agent-studio-genies]
+      summary: Get a genie by ID
+      operationId: getGenie
+      responses:
+        "200":
+          description: Genie details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Genie"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    put:
+      tags: [agent-studio-genies]
+      summary: Update a genie
+      operationId: updateGenie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenieUpdateRequest"
+      responses:
+        "200":
+          description: Genie updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Genie"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [agent-studio-genies]
+      summary: Delete a genie
+      operationId: deleteGenie
+      responses:
+        "200":
+          description: Genie deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/genies/{id}/start:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [agent-studio-genies]
+      summary: Start a genie
+      operationId: startGenie
+      responses:
+        "200":
+          description: Genie started.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/genies/{id}/stop:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [agent-studio-genies]
+      summary: Stop a genie
+      operationId: stopGenie
+      responses:
+        "200":
+          description: Genie stopped.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/genies/{id}/assign_skills:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [agent-studio-genies]
+      summary: Assign skills to a genie
+      operationId: assignSkillsToGenie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [skill_ids]
+              properties:
+                skill_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Skills assigned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  skills:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SkillRef"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/genies/{id}/remove_skills:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [agent-studio-genies]
+      summary: Remove skills from a genie
+      operationId: removeSkillsFromGenie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [skill_ids]
+              properties:
+                skill_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Skills removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  skills:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SkillRef"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/genies/{id}/assign_knowledge_bases:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [agent-studio-genies]
+      summary: Assign knowledge bases to a genie
+      operationId: assignKnowledgeBasesToGenie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [knowledge_base_ids]
+              properties:
+                knowledge_base_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Knowledge bases assigned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  knowledge_bases:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KnowledgeBaseRef"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/genies/{id}/remove_knowledge_bases:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [agent-studio-genies]
+      summary: Remove knowledge bases from a genie
+      operationId: removeKnowledgeBasesFromGenie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [knowledge_base_ids]
+              properties:
+                knowledge_base_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Knowledge bases removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  knowledge_bases:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KnowledgeBaseRef"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/genies/{id}/assign_user_groups:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [agent-studio-genies]
+      summary: Assign user groups to a genie
+      operationId: assignUserGroupsToGenie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_group_ids]
+              properties:
+                user_group_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: User groups assigned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_groups:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserGroupRef"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/genies/{id}/remove_user_groups:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [agent-studio-genies]
+      summary: Remove user groups from a genie
+      operationId: removeUserGroupsFromGenie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_group_ids]
+              properties:
+                user_group_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: User groups removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_groups:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserGroupRef"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/knowledge_bases:
+    get:
+      tags: [agent-studio-knowledge-bases]
+      summary: List knowledge bases
+      operationId: listKnowledgeBases
+      parameters:
+        - in: query
+          name: folder_id
+          schema:
+            type: string
+        - in: query
+          name: project_id
+          schema:
+            type: string
+        - in: query
+          name: query
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+        - in: query
+          name: sort_term
+          schema:
+            type: string
+          description: Field to sort by, e.g. name or latest_activity.
+      responses:
+        "200":
+          description: List of knowledge bases.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KnowledgeBase"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+    post:
+      tags: [agent-studio-knowledge-bases]
+      summary: Create a knowledge base
+      operationId: createKnowledgeBase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KnowledgeBaseCreateRequest"
+      responses:
+        "200":
+          description: Knowledge base created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeBase"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/agentic/knowledge_bases/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: Knowledge base ID.
+    get:
+      tags: [agent-studio-knowledge-bases]
+      summary: Get a knowledge base by ID
+      operationId: getKnowledgeBase
+      responses:
+        "200":
+          description: Knowledge base details.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KnowledgeBase"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+    put:
+      tags: [agent-studio-knowledge-bases]
+      summary: Update a knowledge base
+      operationId: updateKnowledgeBase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KnowledgeBaseUpdateRequest"
+      responses:
+        "200":
+          description: Knowledge base updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeBase"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [agent-studio-knowledge-bases]
+      summary: Delete a knowledge base
+      operationId: deleteKnowledgeBase
+      responses:
+        "200":
+          description: Knowledge base deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/knowledge_bases/{id}/data_sources:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: Knowledge base ID.
+    get:
+      tags: [agent-studio-knowledge-bases]
+      summary: Get knowledge base data sources
+      operationId: getKnowledgeBaseDataSources
+      responses:
+        "200":
+          description: Knowledge base data sources.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  knowledge_base_id:
+                    type: string
+                  data_sources:
+                    type: object
+                    additionalProperties: true
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/knowledge_bases/{id}/recipes:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [agent-studio-knowledge-bases]
+      summary: Get knowledge base recipes
+      operationId: getKnowledgeBaseRecipes
+      parameters:
+        - in: query
+          name: query
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+        - in: query
+          name: sort_term
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Recipes associated with the knowledge base.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    name:
+                      type: string
+                    description:
+                      type: string
+                    knowledge_base_id:
+                      type: string
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+  /api/agentic/skills:
+    get:
+      tags: [agent-studio-skills]
+      summary: List skills
+      operationId: listSkills
+      parameters:
+        - in: query
+          name: folder_id
+          schema:
+            type: string
+        - in: query
+          name: project_id
+          schema:
+            type: string
+        - in: query
+          name: query
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+        - in: query
+          name: sort_term
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of skills.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Skill"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+    post:
+      tags: [agent-studio-skills]
+      summary: Create a skill from an existing recipe
+      description: |
+        Converts an existing recipe (with a Genie trigger and defined
+        inputs/actions) into a skill in Agent Studio.
+      operationId: createSkill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipe_id]
+              properties:
+                recipe_id:
+                  type: integer
+      responses:
+        "200":
+          description: Skill created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Skill"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+  /api/agentic/skills/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: Skill ID.
+    get:
+      tags: [agent-studio-skills]
+      summary: Get a skill by ID
+      operationId: getSkill
+      responses:
+        "200":
+          description: Skill details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Skill"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          oneOf:
+            - type: boolean
+            - type: string
+    SkillRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    KnowledgeBaseRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    UserGroupRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    FolderRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+    Genie:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        state:
+          type: string
+        folder_id:
+          oneOf:
+            - type: integer
+            - type: string
+        project_id:
+          oneOf:
+            - type: integer
+            - type: string
+        instructions:
+          type: string
+        ai_provider:
+          type: string
+          enum: [anthropic, open_ai]
+        chat_interface:
+          type: string
+        skills_count:
+          type: integer
+        knowledge_bases_count:
+          type: integer
+        user_groups_count:
+          type: integer
+        active_recipes_count:
+          type: integer
+        inactive_skills_count:
+          type: integer
+        shared_account_id:
+          type: integer
+        custom_oauth_key_id:
+          type: integer
+        connection_id:
+          type: integer
+          nullable: true
+        matrix:
+          type: boolean
+        logo_url:
+          type: string
+        folders:
+          type: array
+          items:
+            $ref: "#/components/schemas/FolderRef"
+        user_groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserGroupRef"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    GenieCreateRequest:
+      type: object
+      required: [name, description, folder_id, instructions, ai_provider, shared_account_id, custom_oauth_key_id, matrix]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        folder_id:
+          type: string
+        instructions:
+          type: string
+        ai_provider:
+          type: string
+          enum: [anthropic, open_ai]
+        shared_account_id:
+          type: integer
+        custom_oauth_key_id:
+          type: integer
+        matrix:
+          type: boolean
+          description: Enable Workato GO as the chat interface.
+    GenieUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        folder_id:
+          type: string
+        instructions:
+          type: string
+        ai_provider:
+          type: string
+          enum: [anthropic, open_ai]
+        shared_account_id:
+          type: integer
+        custom_oauth_key_id:
+          type: integer
+        matrix:
+          type: boolean
+    KnowledgeBase:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        folder_id:
+          type: string
+        project_id:
+          type: string
+        source_type:
+          type: string
+        data_sources:
+          oneOf:
+            - type: string
+            - type: object
+              additionalProperties: true
+    KnowledgeBaseCreateRequest:
+      type: object
+      required: [name, description, folder_id, source_type, data_sources]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        folder_id:
+          type: string
+        source_type:
+          type: string
+          description: For example, `recipe`.
+        data_sources:
+          oneOf:
+            - type: string
+            - type: object
+              additionalProperties: true
+    KnowledgeBaseUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        folder_id:
+          type: string
+        data_sources:
+          type: object
+          additionalProperties: true
+    Skill:
+      type: object
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        name:
+          type: string
+        description:
+          type: string
+        recipe_id:
+          type: integer
+        folder_id:
+          type: string
+        project_id:
+          type: string

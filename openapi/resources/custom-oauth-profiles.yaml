@@ -1,0 +1,211 @@
+openapi: 3.0.3
+info:
+  title: Workato API - Custom OAuth Profiles
+  version: "1.0.0"
+servers:
+  - url: https://www.workato.com
+security:
+  - BearerAuth: []
+tags:
+  - name: custom-oauth-profiles
+    description: Manage custom OAuth profiles programmatically. Rate limited to 60 requests per minute.
+
+paths:
+  /api/custom_oauth_profiles:
+    get:
+      tags: [custom-oauth-profiles]
+      summary: List Custom OAuth profiles
+      description: Lists custom OAuth profiles in the workspace. Client secrets and tokens are never returned.
+      operationId: list-custom-oauth-profiles
+      parameters:
+        - $ref: "../_common.yaml#/components/parameters/Page"
+        - $ref: "../_common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CustomOauthProfile"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    post:
+      tags: [custom-oauth-profiles]
+      summary: Create a Custom OAuth profile
+      description: Creates a custom OAuth profile.
+      operationId: create-custom-oauth-profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomOauthProfileCreate"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    $ref: "#/components/schemas/CustomOauthProfile"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+  /api/custom_oauth_profiles/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: ID of the Custom OAuth profile.
+    get:
+      tags: [custom-oauth-profiles]
+      summary: Get Custom OAuth profile by ID
+      description: Retrieves a custom OAuth profile by ID. Client secrets and tokens are never returned.
+      operationId: get-custom-oauth-profile-by-id
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    $ref: "#/components/schemas/CustomOauthProfile"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    put:
+      tags: [custom-oauth-profiles]
+      summary: Update a Custom OAuth profile
+      description: Updates a custom OAuth profile by ID.
+      operationId: update-custom-oauth-profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomOauthProfileCreate"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    $ref: "#/components/schemas/CustomOauthProfile"
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "422":
+          $ref: "../_common.yaml#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+    delete:
+      tags: [custom-oauth-profiles]
+      summary: Delete a Custom OAuth profile
+      description: Deletes a custom OAuth profile by ID.
+      operationId: delete-custom-oauth-profile
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: object
+                    properties:
+                      success:
+                        type: boolean
+        "401":
+          $ref: "../_common.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "../_common.yaml#/components/responses/Forbidden"
+        "404":
+          $ref: "../_common.yaml#/components/responses/NotFound"
+        "429":
+          $ref: "../_common.yaml#/components/responses/TooManyRequests"
+
+components:
+  schemas:
+    CustomOauthProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        name:
+          type: string
+        provider:
+          type: string
+        data:
+          type: object
+          properties:
+            client_id:
+              type: string
+          additionalProperties: true
+        shared_accounts_count:
+          type: integer
+        oem_customers_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CustomOauthProfileCreate:
+      type: object
+      required: [name, provider, data]
+      properties:
+        name:
+          type: string
+          description: The name of the OAuth profile.
+        provider:
+          type: string
+          description: The name of the app tied to this Custom OAuth profile.
+        data:
+          type: object
+          required: [client_id, client_secret]
+          properties:
+            client_id:
+              type: string
+              description: The Client ID of the Custom OAuth App.
+            client_secret:
+              type: string
+              description: The Client secret of the Custom OAuth App.
+            token:
+              type: string
+              description: Only required for Slack Apps. The token of the Custom OAuth App.
