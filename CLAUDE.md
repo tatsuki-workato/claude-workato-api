@@ -18,6 +18,7 @@ When the YAML is ambiguous (descriptions vs. `required:` mismatch, optional/requ
 
 ## Auth & region
 
+- **First-time setup**: `cp .envrc.sample .envrc`, fill in your token, then `direnv allow`.
 - Bearer token is in `$WORKATO_API_TOKEN`, loaded by `direnv` from `.envrc`. Invoke API calls via `direnv exec . sh -c '...'` so the var is in scope.
 - **This workspace is on the JP region**: `https://app.jp.workato.com`. A `401 Unauthorized` from `https://www.workato.com` means you defaulted to US — switch hosts, not tokens.
 - Six regional servers are listed in `openapi/_common.yaml`. Pick one and stay on it for the session.

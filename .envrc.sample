@@ -1,0 +1,5 @@
+# Copy this file to .envrc and fill in your token, then run `direnv allow`.
+# Get an API token from your Workato workspace:
+#   Workspace admin → API clients → create client → copy the token.
+# The token determines which region/workspace your calls hit.
+export WORKATO_API_TOKEN=your-workato-api-token-here
