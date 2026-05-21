@@ -1,9 +1,9 @@
 # Workato API reference repo
 
-This repo is **reference material for the Workato Platform API**, not Workato source. It bundles two parallel sources:
+This repo is **reference material for the Workato Platform API**, not Workato source. It bundles two views of the same surface:
 
-- `openapi/` — OpenAPI 3.0.3 spec (machine-readable, canonical for schemas).
-- `workato_api_docs/` — scraped HTML mirror of `docs.workato.com/en/workato-api` (human-readable, has curl examples and prose).
+- `workato_api_docs/` — scraped HTML mirror of `docs.workato.com/en/workato-api`. **Canonical source**; HTML wins on conflicts.
+- `openapi/` — OpenAPI 3.0.3 spec **derived** from the HTML. Machine-readable, but hand-curated.
 
 ## Where to look things up
 
@@ -14,7 +14,7 @@ This repo is **reference material for the Workato Platform API**, not Workato so
 | Curl examples, prose, rate-limit tables | `workato_api_docs/en__workato-api__<resource>.html` |
 | Auth scheme, common params, error responses, server list | `openapi/_common.yaml` |
 
-When the YAML is ambiguous (descriptions vs. `required:` mismatch, optional/required wording, unusual envelopes), consult the matching HTML file — it has examples the spec omits.
+When the YAML is ambiguous or contradicts the HTML, the HTML is the source of truth — the OpenAPI is a derived view and may lag.
 
 ## Auth & region
 
@@ -42,4 +42,17 @@ When the YAML is ambiguous (descriptions vs. `required:` mismatch, optional/requ
 
 - The token targets a shared sandbox workspace (`tomomichi.noguchi+test`). Before any mutating call (create/update/delete on recipes, connections, data tables, etc.), confirm with the user. Read-only calls (`GET /api/users/me`, `GET /api/folders`, list endpoints) are fine without confirmation.
 - Never echo `$WORKATO_API_TOKEN` to the terminal or commit anything from `.envrc`.
-- `xiazai.py` is a one-off scraper that re-downloads the HTML docs from `docs.workato.com`. Not part of the API surface — ignore unless explicitly refreshing docs.
+
+## Regenerating the OpenAPI spec
+
+`openapi/resources/*.yaml` is hand-derived from the scraped HTML. When the user wants to refresh the spec to match upstream changes:
+
+1. They run `python xiazai.py` to re-scrape HTML into `workato_api_docs/`.
+2. `git diff workato_api_docs/` shows which resource pages changed.
+3. For each changed page, regenerate the matching `openapi/resources/<resource>.yaml`. There is no automated converter — this is a Claude task.
+
+When asked to regenerate a resource YAML:
+- Read the changed HTML page in `workato_api_docs/en__workato-api__<resource>.html`.
+- Read the existing `openapi/resources/<resource>.yaml` to mirror its style and structure.
+- Read `openapi/_common.yaml` — security, common params, error responses, and servers are referenced via `$ref: "../_common.yaml#/components/..."`. Do not inline them.
+- Preserve per-resource envelope shapes, `additionalProperties: true` where present, and the gotchas in the section above (e.g. data-table `optional` on every column).
